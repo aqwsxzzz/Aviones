@@ -4,6 +4,14 @@ Se muestran al abrir el programa después de actualizarlo, y desde el botón NOV
 Formato:  "= versión"  empieza una versión;  "* "  lo pedido;  "> "  lo que se hizo;
 "! "  en qué quedó distinto a lo pedido (opcional). Las demás líneas no se muestran.
 
+= 0.11.0
+* AGREGAR LOTE: agrandar la letra (también la de las listas).
+> La ventana de lotes tiene letra más grande, con sus listas.
+
+* En MATERIALES, MODELOS y COMPRAS, poder elegir como en la pantalla principal: el color de la sección o una foto de fondo.
+> Arriba a la izquierda de cada sección hay un botón "Cambiar fondo...": elige una foto o vuelve al color de la sección. Cada sección recuerda la suya. La foto cubre la pantalla sin deformarse.
+! Las listas no pueden ser transparentes: la foto se ve alrededor de ellas, no detrás de los renglones. Para que se vea más, cada lista termina en su último renglón en lugar de ocupar todo el lugar con un bloque vacío.
+
 = 0.10.0
 * La ventana de NUEVO se superpone con el listado: achicar la columna Valor e igualar el largo del listado con el de la ventana.
 > Con NUEVO abierto, el listado se angosta para terminar antes de la ventana, y la ventana tiene el mismo largo que el listado.

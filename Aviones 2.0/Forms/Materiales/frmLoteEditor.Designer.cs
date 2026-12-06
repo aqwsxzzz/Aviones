@@ -45,7 +45,7 @@ namespace Aviones_2._0.Forms.Materiales
             // tlpPrincipal
             //
             this.tlpPrincipal.ColumnCount = 2;
-            this.tlpPrincipal.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 130F));
+            this.tlpPrincipal.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 175F));
             this.tlpPrincipal.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.tlpPrincipal.Controls.Add(this.labMaterial, 0, 0);
             this.tlpPrincipal.Controls.Add(this.labFabricante, 0, 1);
@@ -232,9 +232,9 @@ namespace Aviones_2._0.Forms.Materiales
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.LightSteelBlue;
             this.CancelButton = this.botCancelar;
-            this.ClientSize = new System.Drawing.Size(540, 500);
+            this.ClientSize = new System.Drawing.Size(640, 560);
             this.Controls.Add(this.tlpPrincipal);
-            this.Font = new System.Drawing.Font("Arial", 10F);
+            this.Font = new System.Drawing.Font("Arial", 12F);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
             this.MinimizeBox = false;

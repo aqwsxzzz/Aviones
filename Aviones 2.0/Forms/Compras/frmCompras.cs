@@ -93,6 +93,10 @@ namespace Aviones_2._0.Forms.Compras
 
             ArmarGrillas();
             ArmarPantalla();
+            // Cada lista termina en su último renglón: lo de abajo queda libre (con foto de fondo, se ve la foto)
+            ListaPrincipal.HastaElUltimoRenglon(dgvPedidos);
+            ListaPrincipal.HastaElUltimoRenglon(dgvRecepcion);
+            ListaPrincipal.HastaElUltimoRenglon(dgvMateriales);
             Estilo.Botones(botStockGeneral, botStockCritico, botNuevoMaterial, botModificar, botEliminar, botImprimir, botCerrar, botRecibir, botPasarAStock);
             Estilo.BotonSecundario(botCancelarRecepcion);
             Estilo.BotonSecundario(botSalir);
@@ -433,6 +437,7 @@ namespace Aviones_2._0.Forms.Compras
 
             Controls.Add(tlp);
             Estilo.SalirAbajoALaDerecha(this, botSalir);
+            FondoDeSeccion.Habilitar(this, "compras");
 
             picArriba.DoubleClick += (s, e) => Imagenes.Ampliar(this, picArriba.Image, "Foto del material");
             picAbajo.DoubleClick += (s, e) => Imagenes.Ampliar(this, picAbajo.Image, MaterialSeleccionado()?.Descripcion);

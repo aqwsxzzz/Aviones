@@ -29,6 +29,7 @@ namespace Aviones_2._0.Forms.Modelos
             Estilo.Botones(botNuevo, botModificar, botEliminar, botImprimir, botImprimirMateriales);
             Estilo.BotonSecundario(botSalir);
             Estilo.SalirAbajoALaDerecha(this, botSalir);
+            FondoDeSeccion.Habilitar(this, "modelos");
             OrdenGrilla.Habilitar(dgvModelos, dgvMateriales);
             splPrincipal.Panel1.SizeChanged += (s, e) => AcomodarLista();
         }

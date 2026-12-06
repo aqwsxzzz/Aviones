@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -58,7 +58,10 @@ namespace Aviones_2._0.Common
             }
         }
 
-        /// <summary>El alto que entra en el lugar disponible terminando en un renglón entero.</summary>
+        /// <summary>
+        /// El alto que entra en el lugar disponible terminando en un renglón entero; si tiene menos renglones,
+        /// termina en el último (así no queda un bloque vacío, y con foto de fondo se ve la foto).
+        /// </summary>
         public static int AltoEnRenglonesEnteros(DataGridView lista, int disponible)
         {
             int renglon = lista.Rows.Count > 0 ? lista.Rows[0].Height : lista.RowTemplate.Height;
@@ -66,8 +69,42 @@ namespace Aviones_2._0.Common
             int barra = lista.Controls.OfType<HScrollBar>().Any(b => b.Visible) ? SystemInformation.HorizontalScrollBarHeight : 0;
             int bordes = lista.BorderStyle == BorderStyle.None ? 0 : 2;
             int fijo = encabezado + barra + bordes;
-            int renglones = Math.Max(1, (disponible - fijo) / Math.Max(1, renglon));
+            int entran = Math.Max(1, (disponible - fijo) / Math.Max(1, renglon));
+            int renglones = Math.Min(entran, Math.Max(1, lista.Rows.Count));
             return Math.Min(disponible, fijo + renglones * renglon);
+        }
+
+        /// <summary>
+        /// Una lista que ocupa su lugar pero termina en su último renglón (o en uno entero si no entran todos),
+        /// arriba de todo; lo de abajo queda libre. Se reacomoda al cambiar los renglones o el lugar.
+        /// </summary>
+        public static void HastaElUltimoRenglon(DataGridView lista)
+        {
+            void Acomodar()
+            {
+                if (lista.Parent == null)
+                {
+                    return;
+                }
+                int disponible = lista.Parent is TableLayoutPanel tabla
+                    ? tabla.GetRowHeights()[tabla.GetRow(lista)] - lista.Margin.Vertical
+                    : lista.Parent.ClientSize.Height - lista.Parent.Padding.Vertical;
+                int alto = AltoEnRenglonesEnteros(lista, Math.Max(0, disponible));
+                if (lista.Height != alto)
+                {
+                    lista.Height = alto;
+                }
+            }
+            lista.Dock = DockStyle.Top;
+            lista.DataBindingComplete += (s, e) => Acomodar();
+            lista.RowsAdded += (s, e) => Acomodar();
+            lista.RowsRemoved += (s, e) => Acomodar();
+            // Cuando el contenedor se reacomoda (cambia de tamaño o cambian sus renglones), se vuelve a medir
+            lista.ParentChanged += (s, e) => { if (lista.Parent != null) lista.Parent.Layout += (s2, e2) => Acomodar(); };
+            if (lista.Parent != null)
+            {
+                lista.Parent.Layout += (s, e) => Acomodar();
+            }
         }
     }
 }

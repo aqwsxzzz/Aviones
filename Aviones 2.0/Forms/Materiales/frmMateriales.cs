@@ -42,6 +42,7 @@ namespace Aviones_2._0.Forms.Materiales
                 botAgregarLote, botModificarLote, botEliminarLote);
             Estilo.BotonSecundario(botSalir);
             Estilo.SalirAbajoALaDerecha(this, botSalir);
+            FondoDeSeccion.Habilitar(this, "materiales");
             dgvLotes.SelectionChanged += (s, e) => ActualizarBotonesLote();
             OrdenGrilla.Habilitar(dgvMateriales, dgvLotes, dgvUsos);
 
