@@ -51,7 +51,9 @@ namespace Aviones_2._0.Data.Repositorios
                      WHERE L.IdMaterial = S.IdMaterial) AS Fabricante,
                     (SELECT CASE WHEN COUNT(DISTINCT ISNULL(L.IdUbicacion, 0)) > 1 THEN 'Varios' ELSE MAX(U.Nombre) END
                      FROM dbo.Lotes L LEFT JOIN dbo.Ubicaciones U ON U.IdUbicacion = L.IdUbicacion
-                     WHERE L.IdMaterial = S.IdMaterial) AS Ubicacion
+                     WHERE L.IdMaterial = S.IdMaterial) AS Ubicacion,
+                    CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.Materiales M WHERE M.IdMaterial = S.IdMaterial AND M.Imagen IS NOT NULL)
+                         THEN 1 ELSE 0 END AS bit) AS TieneFoto
                 FROM dbo.vMaterialesStock S"
                 + " WHERE " + string.Join(" AND ", condiciones)
                 + " ORDER BY S.Familia, S.Grupo, S.Caracteristica, S.Color, S.Medidas";

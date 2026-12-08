@@ -437,7 +437,7 @@ namespace Aviones_2._0.Forms.Compras
 
             Controls.Add(tlp);
             Estilo.SalirAbajoALaDerecha(this, botSalir);
-            FondoDeSeccion.Habilitar(this, "compras");
+            FondoDeSeccion.Habilitar(this, "compras", flpStock);
 
             picArriba.DoubleClick += (s, e) => Imagenes.Ampliar(this, picArriba.Image, "Foto del material");
             picAbajo.DoubleClick += (s, e) => Imagenes.Ampliar(this, picAbajo.Image, MaterialSeleccionado()?.Descripcion);

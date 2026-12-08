@@ -124,6 +124,12 @@ namespace Aviones_2._0.Data
         /// <summary>Ubicación de sus lotes; "Varios" si son distintas. Sólo se llena en el listado de Materiales.</summary>
         public string Ubicacion { get; set; }
 
+        /// <summary>Tiene foto cargada. Sólo se llena en el listado de Materiales.</summary>
+        public bool TieneFoto { get; set; }
+
+        /// <summary>Para la lista: "Sí" si tiene foto.</summary>
+        public string Foto => TieneFoto ? "Sí" : "";
+
         public string Descripcion => string.Join(" ", new[] { Grupo, Caracteristica, Color, Medidas }
             .Where(t => !string.IsNullOrWhiteSpace(t)));
     }

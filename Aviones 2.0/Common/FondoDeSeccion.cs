@@ -24,22 +24,36 @@ namespace Aviones_2._0.Common
             archivo = Path.Combine(Path.GetDirectoryName(Instalacion.Rutas.Datos), $"fondo_{seccion}.jpg");
         }
 
-        /// <summary>Agrega el botón "Cambiar fondo..." arriba a la izquierda y pone la foto si había una elegida.</summary>
-        public static void Habilitar(Form pantalla, string seccion)
+        /// <summary>
+        /// Agrega el botón "Cambiar fondo..." abajo a la izquierda (como en la pantalla principal) y pone la foto
+        /// si había una elegida.
+        /// </summary>
+        /// <param name="enFila">Si abajo a la izquierda ya hay una fila de botones, el botón va primero en ella.</param>
+        public static void Habilitar(Form pantalla, string seccion, FlowLayoutPanel enFila = null)
         {
             var fondo = new FondoDeSeccion(pantalla, seccion);
             var boton = new Button
             {
                 Text = "Cambiar fondo...",
-                Bounds = new Rectangle(16, 12, 130, 30),
                 Font = new Font("Arial", 9F),
                 BackColor = SystemColors.Control,
                 UseVisualStyleBackColor = true,
                 TabStop = false
             };
             boton.Click += (s, e) => fondo.Cambiar();
-            pantalla.Controls.Add(boton);
-            boton.BringToFront();
+            if (enFila != null)
+            {
+                boton.Size = new Size(130, 40);
+                boton.Margin = new Padding(0, 0, 14, 0);
+                enFila.Controls.Add(boton);
+                enFila.Controls.SetChildIndex(boton, 0);
+            }
+            else
+            {
+                boton.Bounds = new Rectangle(16, Estilo.LugarSalir.Bottom - 30, 130, 30);
+                pantalla.Controls.Add(boton);
+                boton.BringToFront();
+            }
 
             // Lo de adentro deja ver el fondo; las listas, cuadros y botones conservan su color
             Transparentar(pantalla, pantalla.BackColor);

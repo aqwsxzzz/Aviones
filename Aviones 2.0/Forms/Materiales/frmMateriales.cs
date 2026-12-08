@@ -68,6 +68,14 @@ namespace Aviones_2._0.Forms.Materiales
             dgvMateriales.Columns.Insert(despues, colFabricanteLotes);
             dgvMateriales.Columns.Insert(despues + 1, colUbicacionLotes);
             dgvMateriales.Columns.Insert(despues + 2, colValorUnitario);
+            // Sin Nuevo ni Usado; en su lugar, si tiene foto (doble clic la muestra grande)
+            colDispNuevo.Visible = false;
+            colDispUsado.Visible = false;
+            colFotoLista.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            dgvMateriales.Columns.Insert(colCantidad.Index + 1, colFotoLista);
+            // Un cuadro para filtrar debajo de cada título (Color = X, Familia = A y Grupo = B...)
+            filtroColumnas = new FiltroPorColumna(dgvMateriales, dgvMateriales.Columns.Cast<DataGridViewColumn>().Where(c => c.Visible).ToList());
+            filtroColumnas.Cambio += (s, e) => { if (!cargando) { timBuscar.Stop(); timBuscar.Start(); } };
             // La lista de familias, con letra grande como los demás listados
             cboFamilia.Font = new Font("Arial", 12F);
             labValor.SizeChanged += (s, e) => AlinearValor();
@@ -119,7 +127,7 @@ namespace Aviones_2._0.Forms.Materiales
         private void CargarMateriales(int? seleccionar = null)
         {
             int? idSeleccionado = seleccionar ?? MaterialSeleccionado()?.IdMaterial;
-            var lista = materiales.ListarStock(FiltroActual());
+            var lista = filtroColumnas.Aplicar(materiales.ListarStock(FiltroActual()));
 
             cargando = true;
             try
@@ -296,6 +304,7 @@ namespace Aviones_2._0.Forms.Materiales
                 txtBuscar.Clear();
                 chkSinStock.Checked = false;
                 chkAComprar.Checked = false;
+                filtroColumnas.Limpiar();
                 timBuscar.Stop();
             }
             finally
@@ -342,6 +351,8 @@ namespace Aviones_2._0.Forms.Materiales
         private readonly DataGridViewTextBoxColumn colFabricanteLotes = ColumnaExtra(nameof(MaterialStock.Fabricante), "Fabricante", 75);
         private readonly DataGridViewTextBoxColumn colUbicacionLotes = ColumnaExtra(nameof(MaterialStock.Ubicacion), "Ubicación", 75);
         private readonly DataGridViewTextBoxColumn colValorUnitario = ColumnaExtra(nameof(MaterialStock.ValorUnitario), "Valor", 45, "N2");
+        private readonly DataGridViewTextBoxColumn colFotoLista = ColumnaExtra(nameof(MaterialStock.Foto), "Foto", 35);
+        private FiltroPorColumna filtroColumnas;
 
         private static DataGridViewTextBoxColumn ColumnaExtra(string propiedad, string titulo, float peso, string formato = null)
         {
@@ -392,6 +403,20 @@ namespace Aviones_2._0.Forms.Materiales
                 if (e.ColumnIndex >= 0 && dgvMateriales.Rows[e.RowIndex].DataBoundItem is MaterialStock m)
                 {
                     alta.Copiar(m, dgvMateriales.Columns[e.ColumnIndex].DataPropertyName);
+                }
+                return;
+            }
+            // Doble clic en la columna Foto: la foto a pantalla completa
+            if (e.ColumnIndex == colFotoLista.Index && dgvMateriales.Rows[e.RowIndex].DataBoundItem is MaterialStock conFoto)
+            {
+                if (conFoto.TieneFoto)
+                {
+                    Image foto = null;
+                    Mensajes.Intentar(this, () => foto = Imagenes.DesdeBytes(materiales.ObtenerImagen(conFoto.IdMaterial)));
+                    using (foto)
+                    {
+                        Imagenes.Ampliar(this, foto, Descripcion(conFoto));
+                    }
                 }
                 return;
             }
@@ -486,9 +511,12 @@ namespace Aviones_2._0.Forms.Materiales
                 // Del mismo largo que el listado
                 alta.MinimumSize = new Size(0, Math.Min(dgvMateriales.Height, area.Height - 24));
                 alta.Location = new Point(area.Right - alta.Width - 12, Math.Max(area.Top, Math.Min(arriba, area.Bottom - alta.Height)));
+                // Un azul más oscuro que el de la pantalla, para que se distinga del listado
+                Estilo.CambiarFondo(alta, Color.FromArgb((int)(BackColor.R * 0.82), (int)(BackColor.G * 0.86), (int)(BackColor.B * 0.92)));
             };
             alta.FormClosed += (s, a) => AltaCerrada();
             flpBotones.Enabled = false;
+            botSalir.Visible = false;   // mientras se carga el material nuevo, SALIR no se muestra
             // Mientras se pasan datos al alta, tocar el listado no lo pinta de azul
             dgvMateriales.DefaultCellStyle.SelectionBackColor = dgvMateriales.DefaultCellStyle.BackColor;
             dgvMateriales.DefaultCellStyle.SelectionForeColor = Color.Black;
@@ -515,6 +543,7 @@ namespace Aviones_2._0.Forms.Materiales
             alta.Dispose();
             alta = null;
             flpBotones.Enabled = true;
+            botSalir.Visible = true;
             Estilo.ColoresDeSeleccion(dgvMateriales);
             Mensajes.Intentar(this, () =>
             {
@@ -694,7 +723,7 @@ namespace Aviones_2._0.Forms.Materiales
             }
             // Lo agregado al listado de la pantalla no va en la impresión, que sigue como estaba
             ImpresionGrilla.VistaPrevia(this, dgvMateriales, titulo, $"{labResumen.Text}   ·   {labValor.Text}",
-                colFabricanteLotes, colUbicacionLotes, colValorUnitario);
+                colFabricanteLotes, colUbicacionLotes, colValorUnitario, colFotoLista);
         }
 
         #endregion

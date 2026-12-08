@@ -53,6 +53,9 @@ namespace Aviones_2._0.Forms.Materiales
             selFabricante.Configurar(ListaRepositorio.Fabricantes(), "Fabricantes");
             selUbicacion.Configurar(ListaRepositorio.Ubicaciones(), "Ubicaciones");
             fotoMaxima = picImagen.Size;
+            // Doble clic en la foto: a pantalla completa, para ver los detalles
+            picImagen.Cursor = Cursors.Hand;
+            picImagen.DoubleClick += (s, e) => Imagenes.Ampliar(this, picImagen.Image, Text);
             this.idMaterial = idMaterial;
             this.idFamiliaSugerida = idFamiliaSugerida;
             Estilo.Botones(botGuardar);

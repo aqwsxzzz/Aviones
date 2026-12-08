@@ -136,8 +136,20 @@ namespace Aviones_2._0.Common
                 ShowInTaskbar = false
             })
             using (var caja = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, Image = imagen })
+            using (var achicar = new Button { Text = "ACHICAR", Size = new Size(160, 50) })
             {
+                // Lo más grande que entra sin deformarse; abajo a la derecha, el botón para volver
                 form.Controls.Add(caja);
+                Estilo.BotonSecundario(achicar);
+                achicar.Anchor = AnchorStyles.Right | AnchorStyles.Bottom;
+                achicar.Click += (s, e) => form.Close();
+                form.Controls.Add(achicar);
+                achicar.BringToFront();
+                form.Shown += (s, e) =>
+                {
+                    achicar.Location = new Point(form.ClientSize.Width - achicar.Width - 30, form.ClientSize.Height - achicar.Height - 30);
+                    achicar.Focus();
+                };
                 caja.Click += (s, e) => form.Close();
                 form.KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) form.Close(); };
                 form.ShowDialog(dueño);

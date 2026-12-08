@@ -114,6 +114,13 @@ namespace Aviones_2._0.Common
             };
         }
 
+        /// <summary>Cambia el color de fondo de la ventana y de lo de adentro que tenía su mismo color.</summary>
+        public static void CambiarFondo(Form ventana, Color nuevo)
+        {
+            Repintar(ventana, ventana.BackColor.ToArgb(), nuevo);
+            ventana.BackColor = nuevo;
+        }
+
         private static void Repintar(Control padre, int anterior, Color nuevo)
         {
             foreach (Control c in padre.Controls)

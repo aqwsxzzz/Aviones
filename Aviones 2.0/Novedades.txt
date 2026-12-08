@@ -4,6 +4,23 @@ Se muestran al abrir el programa después de actualizarlo, y desde el botón NOV
 Formato:  "= versión"  empieza una versión;  "* "  lo pedido;  "> "  lo que se hizo;
 "! "  en qué quedó distinto a lo pedido (opcional). Las demás líneas no se muestran.
 
+= 0.12.0
+* La ventana de NUEVO material con un azul más oscuro para que resalte; y mientras está abierta, SALIR invisible.
+> Así quedó: la ventana de NUEVO es de un azul más oscuro que la pantalla y SALIR no se ve hasta cerrarla.
+
+* Con doble clic en la foto, que se agrande a toda la pantalla (lo más grande sin deformarla), con un botón abajo a la derecha para volver. También en la pantalla de INGRESO de un material.
+> Así quedó: doble clic en la foto (en Materiales, en la pantalla del material y en la columna Foto del listado) la muestra a pantalla completa; abajo a la derecha, ACHICAR vuelve. También se vuelve con Esc o con un clic en la foto.
+
+* Poder filtrar el listado con condiciones (Color = X, Familia = A y Grupo = B, etc.).
+> Debajo del título de cada columna hay un cuadro para filtrar, como en Excel: lo escrito en Color deja los que tienen ese color; si se escribe en varios cuadros, tienen que cumplir todos. Busca el texto en cualquier parte del dato, sin importar mayúsculas. "Limpiar filtros" borra todo (Esc borra un cuadro).
+
+* En el listado, sacar Nuevo, Usado y Disponible y poner la columna Foto.
+> Se sacaron Nuevo y Usado y se agregó Foto ("Sí" si tiene; doble clic la muestra grande).
+! "Disp." quedó: "Cant." es todo lo que se compró, y cuando algo se pone en un modelo los dos números son distintos; sin "Disp." no se vería lo que queda. Si igual preferís sacarla, se saca.
+
+* El botón "Cambiar fondo" al extremo inferior izquierdo, en MATERIALES, MODELOS y COMPRAS.
+> Así quedó. En Compras es el primero de la fila de botones de abajo a la izquierda.
+
 = 0.11.0
 * AGREGAR LOTE: agrandar la letra (también la de las listas).
 > La ventana de lotes tiene letra más grande, con sus listas.
