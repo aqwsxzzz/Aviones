@@ -51,6 +51,10 @@ namespace Aviones_2._0.Forms.Materiales
             dgvMateriales.LocationChanged += (s, e) => AlinearValor();
             labResumen.SizeChanged += (s, e) => AlinearValor();
             flpResumen.LocationChanged += (s, e) => AlinearValor();
+            // La foto más grande y los lotes más abajo (casi nunca son más de 3 o 4)
+            tlpDetalle.RowStyles[0].Height = 310F;
+            // Doble clic en cualquier parte del lugar de la foto (no sólo sobre la imagen) la agranda
+            tlpDetalle.MouseDoubleClick += (s, e) => { if (e.Y < tlpDetalle.RowStyles[0].Height) picFoto_DoubleClick(s, e); };
             // Los botones de los lotes, contra el borde derecho de la lista de lotes
             flpBotonesLote.Dock = DockStyle.None;
             flpBotonesLote.Anchor = AnchorStyles.Right;

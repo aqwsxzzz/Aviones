@@ -12,8 +12,12 @@ namespace Aviones_2._0.Common
         private const int LadoMaximo = 1200;
 
         /// <summary>Pide un archivo de imagen. Devuelve null si se cancela.</summary>
-        public static byte[] Elegir(IWin32Window dueño, int ladoMaximo = LadoMaximo)
+        public static byte[] Elegir(IWin32Window dueño, int ladoMaximo = LadoMaximo) => Elegir(dueño, out _, ladoMaximo);
+
+        /// <param name="nombre">El nombre del archivo elegido, sin carpeta ni extensión (el número de la foto).</param>
+        public static byte[] Elegir(IWin32Window dueño, out string nombre, int ladoMaximo = LadoMaximo)
         {
+            nombre = null;
             using (var dialogo = new OpenFileDialog
             {
                 Title = "Elegir foto",
@@ -26,7 +30,9 @@ namespace Aviones_2._0.Common
                 }
                 try
                 {
-                    return LeerArchivo(dialogo.FileName, ladoMaximo);
+                    var bytes = LeerArchivo(dialogo.FileName, ladoMaximo);
+                    nombre = Path.GetFileNameWithoutExtension(dialogo.FileName);
+                    return bytes;
                 }
                 catch (Exception ex) when (ex is OutOfMemoryException || ex is ArgumentException || ex is IOException)
                 {
@@ -126,12 +132,15 @@ namespace Aviones_2._0.Common
             {
                 return;
             }
+            // Detrás de la foto, el color de la sección (las fotos sin fondo se ven como en la pantalla)
+            var pantalla = (dueño == null ? null : Control.FromHandle(dueño.Handle))?.FindForm();
+            Color fondo = pantalla != null && pantalla.BackColor.A == 255 ? pantalla.BackColor : Color.Black;
             using (var form = new Form
             {
                 Text = titulo,
                 WindowState = FormWindowState.Maximized,
                 FormBorderStyle = FormBorderStyle.None,
-                BackColor = Color.Black,
+                BackColor = fondo,
                 KeyPreview = true,
                 ShowInTaskbar = false
             })

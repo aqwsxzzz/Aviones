@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Windows.Forms;
 using Aviones_2._0.Common;
 using Aviones_2._0.Data;
@@ -44,6 +45,27 @@ namespace Aviones_2._0.Forms.Materiales
                 Text = "Nuevo ingreso";
                 dtpFecha.Value = DateTime.Today;
                 labUso.Text = "Todo lo ingresado queda disponible, como nuevo o como usado según se compró.";
+                // Un material ya cargado se compra al mismo fabricante (si fuera otro, es otro material):
+                // el fabricante queda fijo y la ubicación, la de la última vez
+                Mensajes.Intentar(this, () =>
+                {
+                    var anteriores = lotes.ListarPorMaterial(idMaterial);
+                    var fabricantes = anteriores.Select(l => l.IdFabricante).Distinct().ToList();
+                    if (fabricantes.Count == 1 && fabricantes[0].HasValue)
+                    {
+                        selFabricante.Valor = fabricantes[0];
+                        selFabricante.Enabled = false;
+                        ActiveControl = selUbicacion;
+                    }
+                    if (anteriores.Count > 0)
+                    {
+                        selUbicacion.Valor = anteriores.Last().IdUbicacion;
+                    }
+                });
+                if (!selFabricante.Enabled)
+                {
+                    return;
+                }
             }
             else
             {

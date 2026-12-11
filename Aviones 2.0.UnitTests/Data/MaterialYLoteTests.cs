@@ -285,6 +285,20 @@ namespace Aviones_2._0.UnitTests.Data
         }
 
         [TestMethod]
+        public void NumeroDeFoto_SeGuardaSeVeEnElListadoYSeDetectaRepetido()
+        {
+            var (idMaterial, _) = CrearMaterialConLote(1m);
+            var m = materiales.Obtener(idMaterial);
+            m.FotoNumero = " 1043 ";
+            materiales.Actualizar(m);
+
+            Assert.AreEqual("1043", materiales.Obtener(idMaterial).FotoNumero);
+            Assert.AreEqual("1043", materiales.ListarStock().Single().Foto);
+            Assert.IsNull(materiales.ConNumeroDeFoto("1043", idMaterial));          // el suyo no cuenta
+            Assert.AreEqual(idMaterial, materiales.ConNumeroDeFoto("1043", 0).IdMaterial);
+        }
+
+        [TestMethod]
         public void LoteEliminar_UsadoEnModeloNoSePuede()
         {
             var (_, idLote) = CrearMaterialConLote(5m);

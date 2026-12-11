@@ -18,6 +18,7 @@ namespace Aviones_2._0.Common
         private readonly DataGridView lista;
         private readonly int altoTitulo;
         private readonly Dictionary<DataGridViewColumn, TextBox> cuadros = new Dictionary<DataGridViewColumn, TextBox>();
+        private bool sinElegidoAlEntrar;
 
         /// <summary>Se escribió o borró algo en algún cuadro.</summary>
         public event EventHandler Cambio;
@@ -33,6 +34,20 @@ namespace Aviones_2._0.Common
             {
                 var cuadro = new TextBox { Font = new Font("Arial", 9F), BorderStyle = BorderStyle.FixedSingle, Visible = false };
                 cuadro.TextChanged += (s, e) => Cambio?.Invoke(this, EventArgs.Empty);
+                // Entrar a escribir no elige ningún renglón: si no había uno elegido, sigue sin haberlo
+                cuadro.Enter += (s, e) =>
+                {
+                    if (sinElegidoAlEntrar)
+                    {
+                        lista.BeginInvoke((Action)(() =>
+                        {
+                            lista.ClearSelection();
+                            lista.CurrentCell = null;
+                        }));
+                    }
+                };
+                // Se mira antes del clic: al entrar a la lista, ella misma elige el primer renglón
+                cuadro.MouseEnter += (s, e) => sinElegidoAlEntrar = lista.SelectedRows.Count == 0;
                 cuadro.KeyDown += (s, e) =>
                 {
                     if (e.KeyCode == Keys.Escape && cuadro.TextLength > 0)

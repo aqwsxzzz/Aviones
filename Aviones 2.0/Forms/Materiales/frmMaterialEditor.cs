@@ -75,6 +75,7 @@ namespace Aviones_2._0.Forms.Materiales
 
         private int? familiaAvisada;
         private Label labFoto;
+        private readonly TextBox txtFotoNumero = new TextBox { Width = 160, MaxLength = 50 };
 
         private void FamiliaCambiada()
         {
@@ -165,6 +166,9 @@ namespace Aviones_2._0.Forms.Materiales
                 b.Width = 160;
                 botonesFoto.Controls.Add(b);
             }
+            // El número de la foto (el nombre del archivo); se completa solo al cargarla y se puede corregir
+            botonesFoto.Controls.Add(new Label { Text = "Foto N°", AutoSize = true, Margin = new Padding(3, 8, 3, 0) });
+            botonesFoto.Controls.Add(txtFotoNumero);
             flpImagen.Controls.Add(botonesFoto);
 
             // Primer ingreso: título y dato, un renglón cada uno
@@ -421,6 +425,7 @@ namespace Aviones_2._0.Forms.Materiales
             txtAComprar.Text = Numeros.Cantidad(m.StockMinimo);
             chkSeRepone.Checked = m.SeRepone;
             txtNota.Text = m.Nota;
+            txtFotoNumero.Text = m.FotoNumero;
         }
 
         private void CargarUnidades(int? seleccionar)
@@ -475,11 +480,12 @@ namespace Aviones_2._0.Forms.Materiales
 
         private void botCargarImagen_Click(object sender, EventArgs e)
         {
-            var nueva = Imagenes.Elegir(this);
+            var nueva = Imagenes.Elegir(this, out string archivo);
             if (nueva != null)
             {
                 imagen = nueva;
                 imagenCambiada = true;
+                txtFotoNumero.Text = archivo;
                 Imagenes.Mostrar(picImagen, Imagenes.DesdeBytes(imagen), fotoMaxima);
             }
         }
@@ -488,6 +494,7 @@ namespace Aviones_2._0.Forms.Materiales
         {
             imagen = null;
             imagenCambiada = true;
+            txtFotoNumero.Clear();
             Imagenes.Mostrar(picImagen, null, fotoMaxima);
         }
 
@@ -559,11 +566,24 @@ namespace Aviones_2._0.Forms.Materiales
                 IdTipoUnidad = idTipoUnidad,
                 StockMinimo = stockMinimo,
                 SeRepone = chkSeRepone.Checked,
-                Nota = Limpio(txtNota.Text)
+                Nota = Limpio(txtNota.Text),
+                FotoNumero = Limpio(txtFotoNumero.Text)
             };
 
             if (!ConfirmarSiEstaRepetido(material))
             {
+                return;
+            }
+            // Cada foto tiene su número: si ya lo tiene otro material, se avisa
+            MaterialStock otro = null;
+            if (!Mensajes.Intentar(this, () => otro = materiales.ConNumeroDeFoto(material.FotoNumero, material.IdMaterial)))
+            {
+                return;
+            }
+            if (otro != null && !Mensajes.Confirmar(this,
+                    $"La foto N° {material.FotoNumero} ya la tiene:\n\n    {otro.Familia} {otro.Descripcion}\n\n¿Guardar igual con ese número?", "Foto repetida"))
+            {
+                txtFotoNumero.Focus();
                 return;
             }
 

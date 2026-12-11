@@ -4,6 +4,28 @@ Se muestran al abrir el programa después de actualizarlo, y desde el botón NOV
 Formato:  "= versión"  empieza una versión;  "* "  lo pedido;  "> "  lo que se hizo;
 "! "  en qué quedó distinto a lo pedido (opcional). Las demás líneas no se muestran.
 
+= 0.13.0
+* Fondo de los títulos de las columnas en un gris más claro.
+> Así quedó, en todas las listas.
+
+* Con el listado centrado y sin nada elegido, al hacer clic en un cuadro de filtro se elegía el primer renglón y pasaba al detalle.
+> Corregido: escribir en un filtro no elige ningún renglón; el listado sigue centrado.
+
+* En el detalle del material, bajar la lista de lotes unos 4 renglones y agrandar la foto.
+> Así quedó: la foto es más grande y los lotes empiezan más abajo.
+
+* La foto agrandada con el color de la sección de fondo (las fotos no tienen fondo).
+> Así quedó: detrás de la foto grande va el color de la pantalla de donde se abrió.
+
+* MODELOS: doble clic en la foto para agrandarla; la lista de materiales del modelo que termine en su último renglón.
+> Así quedó. El doble clic funciona en todo el lugar de la foto, no sólo sobre la imagen (también en Materiales).
+
+* En la columna Foto, el número de la foto en lugar de "Sí".
+> En la pantalla del material, debajo de los botones de la foto, hay un cuadro "Foto N°": al cargar la foto se completa solo con el nombre del archivo, y se puede corregir. La columna Foto muestra ese número ("Sí" si tiene foto sin número). Si el número ya lo tiene otro material, avisa cuál es y pregunta si guardar igual.
+
+* AGREGAR LOTE: si el material ya tiene lotes, el fabricante ya está y no se cambia; empezar por la Ubicación.
+> Así quedó: si los lotes anteriores son todos del mismo fabricante, aparece fijo y la ventana empieza en Ubicación (con la de la última vez ya puesta). Si los lotes son de fabricantes distintos, se elige como siempre.
+
 = 0.12.0
 * La ventana de NUEVO material con un azul más oscuro para que resalte; y mientras está abierta, SALIR invisible.
 > Así quedó: la ventana de NUEVO es de un azul más oscuro que la pantalla y SALIR no se ve hasta cerrarla.

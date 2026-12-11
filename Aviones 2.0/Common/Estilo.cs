@@ -10,7 +10,8 @@ namespace Aviones_2._0.Common
         public static readonly Color Fondo = Color.LightSteelBlue;
         public static readonly Color Boton = Color.CadetBlue;
         public static readonly Color BotonSalir = Color.DarkSlateGray;
-        public static readonly Color Encabezado = SystemColors.ButtonShadow;
+        /// <summary>Fondo de los títulos de las columnas: un gris claro, que no contraste tanto.</summary>
+        public static readonly Color Encabezado = Color.FromArgb(205, 205, 205);
         public static readonly Color Celda = Color.FromArgb(224, 224, 224);
         public static readonly Color Seleccion = Color.CornflowerBlue;
         public static readonly Color SinStock = Color.DimGray;

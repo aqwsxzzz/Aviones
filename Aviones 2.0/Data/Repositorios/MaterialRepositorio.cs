@@ -8,7 +8,7 @@ namespace Aviones_2._0.Data.Repositorios
     public class MaterialRepositorio
     {
         private const string ColumnasMaterial =
-            "IdMaterial, IdFamilia, Grupo, Caracteristica, Color, Medidas, Codigo, IdTipoUnidad, StockMinimo, SeRepone, Nota";
+            "IdMaterial, IdFamilia, Grupo, Caracteristica, Color, Medidas, Codigo, IdTipoUnidad, StockMinimo, SeRepone, Nota, FotoNumero";
 
         /// <summary>Todos los materiales (también los sin stock), con el stock sumado de sus lotes.</summary>
         public List<MaterialStock> ListarStock(FiltroMateriales filtro = null)
@@ -53,7 +53,8 @@ namespace Aviones_2._0.Data.Repositorios
                      FROM dbo.Lotes L LEFT JOIN dbo.Ubicaciones U ON U.IdUbicacion = L.IdUbicacion
                      WHERE L.IdMaterial = S.IdMaterial) AS Ubicacion,
                     CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.Materiales M WHERE M.IdMaterial = S.IdMaterial AND M.Imagen IS NOT NULL)
-                         THEN 1 ELSE 0 END AS bit) AS TieneFoto
+                         THEN 1 ELSE 0 END AS bit) AS TieneFoto,
+                    (SELECT M.FotoNumero FROM dbo.Materiales M WHERE M.IdMaterial = S.IdMaterial) AS FotoNumero
                 FROM dbo.vMaterialesStock S"
                 + " WHERE " + string.Join(" AND ", condiciones)
                 + " ORDER BY S.Familia, S.Grupo, S.Caracteristica, S.Color, S.Medidas";
@@ -91,8 +92,8 @@ namespace Aviones_2._0.Data.Repositorios
             using (var tx = cn.BeginTransaction())
             {
                 int id = cn.ExecuteScalar<int>(@"
-                    INSERT INTO dbo.Materiales (IdFamilia, Grupo, Caracteristica, Color, Medidas, Codigo, IdTipoUnidad, StockMinimo, SeRepone, Nota)
-                    VALUES (@IdFamilia, @Grupo, @Caracteristica, @Color, @Medidas, @Codigo, @IdTipoUnidad, @StockMinimo, @SeRepone, @Nota);
+                    INSERT INTO dbo.Materiales (IdFamilia, Grupo, Caracteristica, Color, Medidas, Codigo, IdTipoUnidad, StockMinimo, SeRepone, Nota, FotoNumero)
+                    VALUES (@IdFamilia, @Grupo, @Caracteristica, @Color, @Medidas, @Codigo, @IdTipoUnidad, @StockMinimo, @SeRepone, @Nota, @FotoNumero);
                     SELECT CAST(SCOPE_IDENTITY() AS int);", material, tx);
 
                 if (loteInicial != null)
@@ -130,7 +131,7 @@ namespace Aviones_2._0.Data.Repositorios
                 UPDATE dbo.Materiales SET
                     IdFamilia = @IdFamilia, Grupo = @Grupo, Caracteristica = @Caracteristica, Color = @Color,
                     Medidas = @Medidas, Codigo = @Codigo, IdTipoUnidad = @IdTipoUnidad,
-                    StockMinimo = @StockMinimo, SeRepone = @SeRepone, Nota = @Nota
+                    StockMinimo = @StockMinimo, SeRepone = @SeRepone, Nota = @Nota, FotoNumero = @FotoNumero
                 WHERE IdMaterial = @IdMaterial", material, tx);
         }
 
@@ -214,6 +215,21 @@ namespace Aviones_2._0.Data.Repositorios
         /// <summary>Lo ya escrito en una columna, para sugerirlo al escribir.</summary>
         public List<string> ListarCodigos() => ListarDistintos("Codigo");
 
+        /// <summary>El otro material que ya tiene ese número de foto (no se deberían repetir); null si ninguno.</summary>
+        public MaterialStock ConNumeroDeFoto(string numero, int sinContar)
+        {
+            if (string.IsNullOrWhiteSpace(numero))
+            {
+                return null;
+            }
+            using (var cn = Db.Abrir())
+            {
+                return cn.QueryFirstOrDefault<MaterialStock>(@"
+                    SELECT S.* FROM dbo.vMaterialesStock S JOIN dbo.Materiales M ON M.IdMaterial = S.IdMaterial
+                    WHERE M.FotoNumero = @numero AND M.IdMaterial <> @sinContar", new { numero = numero.Trim(), sinContar });
+            }
+        }
+
         /// <summary>
         /// Fabricante y ubicación del último lote que entró de esa familia: lo más probable para un material
         /// nuevo de la misma familia (por ejemplo, la madera de BalsaUSA va a las cajas de madera).
@@ -272,6 +288,7 @@ namespace Aviones_2._0.Data.Repositorios
             m.Color = Limpiar(m.Color);
             m.Medidas = Limpiar(m.Medidas);
             m.Codigo = Limpiar(m.Codigo);
+            m.FotoNumero = Limpiar(m.FotoNumero);
 
             if (string.IsNullOrWhiteSpace(m.Grupo))
             {

@@ -83,6 +83,9 @@ namespace Aviones_2._0.Data
 
         /// <summary>Comentario libre; se muestra al elegir el material.</summary>
         public string Nota { get; set; }
+
+        /// <summary>Número (nombre del archivo) de la foto; cada foto tiene el suyo, sin repetir.</summary>
+        public string FotoNumero { get; set; }
     }
 
     /// <summary>Un renglón de la vista vMaterialesStock: el material con el stock de todos sus lotes.</summary>
@@ -127,8 +130,11 @@ namespace Aviones_2._0.Data
         /// <summary>Tiene foto cargada. Sólo se llena en el listado de Materiales.</summary>
         public bool TieneFoto { get; set; }
 
-        /// <summary>Para la lista: "Sí" si tiene foto.</summary>
-        public string Foto => TieneFoto ? "Sí" : "";
+        /// <summary>Número (archivo) de la foto. Sólo se llena en el listado de Materiales.</summary>
+        public string FotoNumero { get; set; }
+
+        /// <summary>Para la lista: el número de la foto; "Sí" si tiene foto sin número cargado.</summary>
+        public string Foto => !string.IsNullOrEmpty(FotoNumero) ? FotoNumero : TieneFoto ? "Sí" : "";
 
         public string Descripcion => string.Join(" ", new[] { Grupo, Caracteristica, Color, Medidas }
             .Where(t => !string.IsNullOrWhiteSpace(t)));

@@ -31,6 +31,10 @@ namespace Aviones_2._0.Forms.Modelos
             Estilo.SalirAbajoALaDerecha(this, botSalir);
             FondoDeSeccion.Habilitar(this, "modelos");
             OrdenGrilla.Habilitar(dgvModelos, dgvMateriales);
+            // Los materiales del modelo terminan en su último renglón: sin renglones vacíos
+            ListaPrincipal.HastaElUltimoRenglon(dgvMateriales);
+            // Doble clic en cualquier parte del lugar de la foto (no sólo sobre la imagen) la agranda
+            tlpDetalle.MouseDoubleClick += (s, e) => { if (e.Y < tlpDetalle.RowStyles[0].Height) picFoto_DoubleClick(s, e); };
             splPrincipal.Panel1.SizeChanged += (s, e) => AcomodarLista();
         }
 
