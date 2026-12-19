@@ -44,6 +44,29 @@ namespace Aviones_2._0.Forms.Materiales
             Estilo.SalirAbajoALaDerecha(this, botSalir);
             FondoDeSeccion.Habilitar(this, "materiales");
             dgvLotes.SelectionChanged += (s, e) => ActualizarBotonesLote();
+            // Ubicación más ancha: ahí va "Modelo" y el nombre del avión
+            colLoteUbicacion.FillWeight = 400F;
+            colLoteFabricante.MinimumWidth = 65;
+            colLoteValor.MinimumWidth = 52;
+            foreach (var c in new[] { colLoteCantidad, colLoteNuevo, colLoteUsado })
+            {
+                c.Width = 40;
+            }
+            // Lo que está en un modelo, en cursiva y sin fecha de ingreso (no es un ingreso)
+            var cursiva = new Font(dgvLotes.Font, FontStyle.Italic);
+            dgvLotes.Disposed += (s, e) => cursiva.Dispose();
+            dgvLotes.CellFormatting += (s, e) =>
+            {
+                if (e.RowIndex >= 0 && dgvLotes.Rows[e.RowIndex].DataBoundItem is Lote l && l.EnModelo != null)
+                {
+                    e.CellStyle.Font = cursiva;
+                    if (dgvLotes.Columns[e.ColumnIndex] == colLoteFecha)
+                    {
+                        e.Value = "";
+                        e.FormattingApplied = true;
+                    }
+                }
+            };
             OrdenGrilla.Habilitar(dgvMateriales, dgvLotes, dgvUsos);
 
             // El recuadro Valor termina donde termina el listado
@@ -168,8 +191,35 @@ namespace Aviones_2._0.Forms.Materiales
         private MaterialStock MaterialSeleccionado() =>
             dgvMateriales.SelectedRows.Count > 0 ? dgvMateriales.SelectedRows[0].DataBoundItem as MaterialStock : null;
 
+        /// <summary>El lote elegido; los renglones de lo que está en un modelo no cuentan (se cambian desde Modelos).</summary>
         private Lote LoteSeleccionado() =>
-            dgvLotes.SelectedRows.Count > 0 ? dgvLotes.SelectedRows[0].DataBoundItem as Lote : null;
+            dgvLotes.SelectedRows.Count > 0 && dgvLotes.SelectedRows[0].DataBoundItem is Lote l && l.EnModelo == null ? l : null;
+
+        /// <summary>
+        /// Lo que está puesto en cada modelo, como un renglón más de la lista de lotes: Ubicación "Modelo X",
+        /// usado, con lo que tiene puesto. Se toman los datos del lote de donde salió.
+        /// </summary>
+        private static List<Lote> EnModelos(List<Lote> listaLotes, List<UsoDeMaterial> usos) =>
+            usos.GroupBy(u => new { u.IdModelo, u.Modelo, u.IdLote })
+                .Select(g =>
+                {
+                    var origen = listaLotes.FirstOrDefault(l => l.IdLote == g.Key.IdLote);
+                    decimal cantidad = g.Sum(u => u.Cantidad);
+                    return new Lote
+                    {
+                        IdLote = g.Key.IdLote,
+                        EnModelo = g.Key.Modelo,
+                        Fabricante = origen?.Fabricante,
+                        Ubicacion = "Modelo " + g.Key.Modelo,
+                        CompradoUsado = true,
+                        Cantidad = cantidad,
+                        DisponibleUsado = cantidad,
+                        ValorUnitario = origen?.ValorUnitario ?? 0,
+                        FechaIngreso = origen?.FechaIngreso ?? DateTime.Today
+                    };
+                })
+                .OrderBy(l => l.EnModelo)
+                .ToList();
 
         private void MostrarDetalle()
         {
@@ -199,14 +249,12 @@ namespace Aviones_2._0.Forms.Materiales
                 Mensajes.Intentar(this, () =>
                 {
                     var listaLotes = lotes.ListarPorMaterial(m.IdMaterial);
-                    dgvLotes.DataSource = OrdenGrilla.Aplicar(dgvLotes, listaLotes);
                     labLotes.Text = $"Lotes de {Descripcion(m)} ({listaLotes.Count})";
-
+                    // Después de los lotes, lo que está puesto en cada modelo (en cursiva)
                     var usos = materiales.ListarUsos(m.IdMaterial);
-                    dgvUsos.DataSource = OrdenGrilla.Aplicar(dgvUsos, usos);
-                    labUsos.Text = $"Usado en {usos.Select(u => u.IdModelo).Distinct().Count()} modelos";
-                    // La lista de modelos aparece sólo si algún modelo usa el material
-                    labUsos.Visible = dgvUsos.Visible = usos.Count > 0;
+                    dgvLotes.DataSource = OrdenGrilla.Aplicar(dgvLotes, listaLotes).Concat(EnModelos(listaLotes, usos)).ToList();
+                    // Lo que está en modelos ya se ve en la lista de lotes: la lista aparte no hace falta
+                    labUsos.Visible = dgvUsos.Visible = false;
 
                     MostrarFoto(Imagenes.DesdeBytes(materiales.ObtenerImagen(m.IdMaterial)));
                 });
@@ -505,7 +553,8 @@ namespace Aviones_2._0.Forms.Materiales
             // y con doble clic en una casilla se copia ese dato al alta (muchos se repiten de un material a otro).
             int? familia = cboFamilia.SelectedValue is int id && id > 0 ? id : (int?)null;
             familiaAntesDelAlta = cboFamilia.SelectedValue as int?;
-            alta = new frmMaterialEditor(null, familia) { StartPosition = FormStartPosition.Manual, ShowInTaskbar = false };
+            // Sin el renglón blanco del título ni la X: se cierra con CANCELAR (o Esc)
+            alta = new frmMaterialEditor(null, familia) { StartPosition = FormStartPosition.Manual, ShowInTaskbar = false, FormBorderStyle = FormBorderStyle.None };
             alta.FamiliaElegida += FiltrarFamilia;
             alta.Load += (s, a) =>
             {
@@ -667,6 +716,11 @@ namespace Aviones_2._0.Forms.Materiales
 
         private void dgvLotes_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
+            if (e.RowIndex >= 0 && dgvLotes.Rows[e.RowIndex].DataBoundItem is Lote l && l.EnModelo != null)
+            {
+                Mensajes.Aviso(this, $"Esto está puesto en el modelo {l.EnModelo}.\nSe cambia o se quita desde MODELOS.", "En un modelo");
+                return;
+            }
             if (e.RowIndex >= 0)
             {
                 botModificarLote_Click(sender, e);

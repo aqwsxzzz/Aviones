@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -89,13 +90,113 @@ namespace Aviones_2._0.Common
             }
         }
 
-        /// <summary>Reemplaza la imagen del PictureBox liberando la anterior.</summary>
+        /// <summary>Reemplaza la imagen del PictureBox liberando la anterior. Un fondo liso de la foto no se ve.</summary>
         public static void Mostrar(PictureBox caja, Image imagen)
         {
             var anterior = caja.Image;
-            caja.Image = imagen;
+            caja.Image = SinFondo(imagen);
             anterior?.Dispose();
         }
+
+        /// <summary>Diferencia de color hasta la que un punto se toma como parte del fondo liso.</summary>
+        private const int ToleranciaFondo = 20;
+
+        /// <summary>
+        /// Si la foto tiene un fondo liso (las cuatro esquinas del mismo color, sin transparencia), ese fondo se vuelve
+        /// transparente: se recorre desde los bordes hacia adentro, así lo del mismo color dentro del objeto no se toca.
+        /// Así la foto se ve sobre el fondo de la pantalla, sin un recuadro. Si no, devuelve la misma imagen.
+        /// La imagen original se libera cuando se devuelve otra.
+        /// </summary>
+        public static Image SinFondo(Image imagen)
+        {
+            if (!(imagen is Bitmap original) || imagen.Width < 3 || imagen.Height < 3)
+            {
+                return imagen;
+            }
+            int ancho = original.Width, alto = original.Height;
+            var copia = new Bitmap(ancho, alto, PixelFormat.Format32bppArgb);
+            using (var g = Graphics.FromImage(copia))
+            {
+                g.DrawImage(original, 0, 0, ancho, alto);
+            }
+            var datos = copia.LockBits(new Rectangle(0, 0, ancho, alto), ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb);
+            var px = new int[ancho * alto];
+            System.Runtime.InteropServices.Marshal.Copy(datos.Scan0, px, 0, px.Length);
+
+            int[] esquinas = { px[0], px[ancho - 1], px[(alto - 1) * ancho], px[alto * ancho - 1] };
+            bool liso = true;
+            foreach (int e in esquinas)
+            {
+                liso &= (e >> 24 & 0xFF) == 255 && Distancia(e, esquinas[0]) <= ToleranciaFondo / 2;
+            }
+            if (!liso)
+            {
+                copia.UnlockBits(datos);
+                copia.Dispose();
+                return imagen;
+            }
+            int r = 0, v = 0, a = 0;
+            foreach (int e in esquinas)
+            {
+                r += e >> 16 & 0xFF; v += e >> 8 & 0xFF; a += e & 0xFF;
+            }
+            int fondo = (r / 4 << 16) | (v / 4 << 8) | (a / 4);
+
+            // Desde todos los bordes, lo que se parece al fondo y está conectado a él
+            var esFondo = new bool[px.Length];
+            var pendientes = new Stack<int>();
+            for (int x = 0; x < ancho; x++)
+            {
+                pendientes.Push(x);
+                pendientes.Push((alto - 1) * ancho + x);
+            }
+            for (int y = 0; y < alto; y++)
+            {
+                pendientes.Push(y * ancho);
+                pendientes.Push(y * ancho + ancho - 1);
+            }
+            while (pendientes.Count > 0)
+            {
+                int i = pendientes.Pop();
+                if (esFondo[i] || Distancia(px[i], fondo) > ToleranciaFondo)
+                {
+                    continue;
+                }
+                esFondo[i] = true;
+                int x = i % ancho, y = i / ancho;
+                if (x > 0) pendientes.Push(i - 1);
+                if (x < ancho - 1) pendientes.Push(i + 1);
+                if (y > 0) pendientes.Push(i - ancho);
+                if (y < alto - 1) pendientes.Push(i + ancho);
+            }
+            // Lo de fondo, transparente; el borde del objeto, apenas transparente para que no quede un halo
+            var transparencia = new int[px.Length];
+            for (int i = 0; i < px.Length; i++)
+            {
+                if (esFondo[i])
+                {
+                    transparencia[i] = px[i] & 0x00FFFFFF;
+                    continue;
+                }
+                transparencia[i] = px[i];
+                int x = i % ancho, y = i / ancho;
+                bool junto = (x > 0 && esFondo[i - 1]) || (x < ancho - 1 && esFondo[i + 1])
+                    || (y > 0 && esFondo[i - ancho]) || (y < alto - 1 && esFondo[i + ancho]);
+                int d = Distancia(px[i], fondo);
+                if (junto && d < ToleranciaFondo * 3)
+                {
+                    int alfa = 255 * (d - ToleranciaFondo) / (ToleranciaFondo * 2);
+                    transparencia[i] = (Math.Max(60, Math.Min(255, alfa)) << 24) | (px[i] & 0x00FFFFFF);
+                }
+            }
+            System.Runtime.InteropServices.Marshal.Copy(transparencia, 0, datos.Scan0, px.Length);
+            copia.UnlockBits(datos);
+            imagen.Dispose();
+            return copia;
+        }
+
+        private static int Distancia(int c1, int c2) => Math.Max(Math.Abs((c1 >> 16 & 0xFF) - (c2 >> 16 & 0xFF)),
+            Math.Max(Math.Abs((c1 >> 8 & 0xFF) - (c2 >> 8 & 0xFF)), Math.Abs((c1 & 0xFF) - (c2 & 0xFF))));
 
         /// <summary>Reemplaza la imagen y ajusta la caja a su forma, sin pasar el tamaño máximo.</summary>
         public static void Mostrar(PictureBox caja, Image imagen, Size maximo)
@@ -144,7 +245,8 @@ namespace Aviones_2._0.Common
                 KeyPreview = true,
                 ShowInTaskbar = false
             })
-            using (var caja = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, Image = imagen })
+            using (var vista = SinFondo(new Bitmap(imagen)))
+            using (var caja = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, Image = vista })
             using (var achicar = new Button { Text = "ACHICAR", Size = new Size(160, 50) })
             {
                 // Lo más grande que entra sin deformarse; abajo a la derecha, el botón para volver

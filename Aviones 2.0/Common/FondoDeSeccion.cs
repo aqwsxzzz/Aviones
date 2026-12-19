@@ -61,6 +61,7 @@ namespace Aviones_2._0.Common
             typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
                 ?.SetValue(pantalla, true);
             pantalla.Resize += (s, e) => fondo.Pintar();
+            pantalla.HandleCreated += (s, e) => fondo.DibujarDeUnaVez();
             pantalla.Disposed += (s, e) => { pantalla.BackgroundImage?.Dispose(); fondo.foto?.Dispose(); };
             fondo.Cargar();
         }
@@ -129,6 +130,36 @@ namespace Aviones_2._0.Common
                 pantalla.BackgroundImage = lienzo;
             }
             anterior?.Dispose();
+            DibujarDeUnaVez();
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern int GetWindowLong(IntPtr ventana, int indice);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern int SetWindowLong(IntPtr ventana, int indice, int valor);
+
+        private const int GWL_EXSTYLE = -20;
+        private const int WS_EX_COMPOSITED = 0x02000000;
+
+        /// <summary>
+        /// Con foto de fondo, cada parte transparente vuelve a dibujar la foto detrás de ella y al cambiar los datos
+        /// se ve parpadear. Así Windows arma toda la pantalla aparte y la muestra entera, ya terminada.
+        /// Con el color liso no hace falta.
+        /// </summary>
+        private void DibujarDeUnaVez()
+        {
+            if (!pantalla.IsHandleCreated)
+            {
+                return;
+            }
+            int estilo = GetWindowLong(pantalla.Handle, GWL_EXSTYLE);
+            int nuevo = foto != null ? estilo | WS_EX_COMPOSITED : estilo & ~WS_EX_COMPOSITED;
+            if (nuevo != estilo)
+            {
+                SetWindowLong(pantalla.Handle, GWL_EXSTYLE, nuevo);
+                pantalla.Invalidate(true);
+            }
         }
 
         private void Cambiar()

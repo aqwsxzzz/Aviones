@@ -6,6 +6,7 @@ using System.Windows.Forms;
 using Aviones_2._0.Common;
 using Aviones_2._0.Data;
 using Aviones_2._0.Data.Repositorios;
+using Aviones_2._0.Forms.Comun;
 
 namespace Aviones_2._0.Forms.Modelos
 {
@@ -36,6 +37,143 @@ namespace Aviones_2._0.Forms.Modelos
             // Doble clic en cualquier parte del lugar de la foto (no sólo sobre la imagen) la agranda
             tlpDetalle.MouseDoubleClick += (s, e) => { if (e.Y < tlpDetalle.RowStyles[0].Height) picFoto_DoubleClick(s, e); };
             splPrincipal.Panel1.SizeChanged += (s, e) => AcomodarLista();
+
+            // Los materiales del modelo se agregan, cambian y quitan desde acá, como los lotes en Materiales
+            foreach (var b in new[] { botQuitarMaterial, botModificarMaterial, botAgregarMaterial })
+            {
+                b.Size = new Size(150, 34);
+                b.Margin = new Padding(3, 3, 3, 3);
+                flpDetalleBotones.Controls.Add(b);
+            }
+            botImprimirMateriales.Margin = new Padding(3, 3, 40, 3);
+            Estilo.Botones(botAgregarMaterial, botModificarMaterial, botQuitarMaterial);
+            botAgregarMaterial.Click += (s, e) => AgregarMateriales();
+            botModificarMaterial.Click += (s, e) => CambiarCantidad();
+            botQuitarMaterial.Click += (s, e) => QuitarMaterial();
+            dgvMateriales.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) CambiarCantidad(); };
+            dgvMateriales.SelectionChanged += (s, e) => ActualizarBotonesMaterial();
+        }
+
+        private readonly Button botAgregarMaterial = new Button { Text = "Agregar material" };
+        private readonly Button botModificarMaterial = new Button { Text = "Modificar material" };
+        private readonly Button botQuitarMaterial = new Button { Text = "Quitar material" };
+        private readonly LoteRepositorio lotes = new LoteRepositorio();
+
+        private MaterialDeModelo MaterialElegido() =>
+            dgvMateriales.Visible && dgvMateriales.SelectedRows.Count > 0 ? dgvMateriales.SelectedRows[0].DataBoundItem as MaterialDeModelo : null;
+
+        private void ActualizarBotonesMaterial()
+        {
+            botModificarMaterial.Enabled = botQuitarMaterial.Enabled = MaterialElegido() != null;
+        }
+
+        private static string Nombre(MaterialDeModelo x) =>
+            string.Join(" ", new[] { x.Grupo, x.Caracteristica, x.Medidas }.Where(t => !string.IsNullOrWhiteSpace(t)));
+
+        /// <summary>Elige lotes (uno o varios) y los asigna al modelo; se guarda al cerrar la ventana de elegir.</summary>
+        private void AgregarMateriales()
+        {
+            var m = ModeloSeleccionado();
+            if (m == null)
+            {
+                return;
+            }
+            var elegidos = new List<FilaMaterial>();
+            decimal Pendiente(int idLote, string estado) => elegidos.Where(f => f.IdLote == idLote && f.Estado == estado).Sum(f => f.Cantidad);
+            decimal PendienteMaterial(int idMaterial) => elegidos.Where(f => f.IdMaterial == idMaterial).Sum(f => f.Cantidad);
+            void Agregar(FilaMaterial fila)
+            {
+                var igual = elegidos.FirstOrDefault(f => f.IdLote == fila.IdLote && f.Estado == fila.Estado);
+                if (igual != null)
+                {
+                    igual.Cantidad += fila.Cantidad;
+                }
+                else
+                {
+                    elegidos.Add(fila);
+                }
+            }
+            using (var picker = new frmElegirLote(Pendiente, PendienteMaterial, Agregar))
+            {
+                picker.ShowDialog(this);
+            }
+            if (elegidos.Count == 0)
+            {
+                return;
+            }
+            Dictionary<int, decimal> antes = null;
+            Mensajes.Intentar(this, () => antes = Agotados.Antes(elegidos.Select(f => f.IdMaterial)));
+            bool guardado = Mensajes.Intentar(this, () =>
+            {
+                var cambios = new CambiosDeMateriales();
+                cambios.Agregados.AddRange(elegidos.Select(f => new LoteAsignado(f.IdLote, f.Cantidad, f.Estado)));
+                modelos.Guardar(modelos.Obtener(m.IdModelo), cambios);
+            });
+            Recargar(m.IdModelo, guardado ? antes : null);
+        }
+
+        /// <summary>Cambia cuánto usa el modelo; si baja, pregunta qué pasa con lo que sale.</summary>
+        private void CambiarCantidad()
+        {
+            var m = ModeloSeleccionado();
+            var x = MaterialElegido();
+            if (m == null || x == null)
+            {
+                return;
+            }
+            Lote lote = null;
+            if (!Mensajes.Intentar(this, () => lote = lotes.Obtener(x.IdLote)) || lote == null)
+            {
+                return;
+            }
+            decimal maximo = x.Cantidad + (x.Estado == EstadosMaterial.Usado ? lote.DisponibleUsado : lote.DisponibleNuevo);
+            var nueva = frmCantidad.Pedir(this, "Modificar material",
+                $"¿Cuánto de \"{Nombre(x)}\" usa el modelo? ({x.TipoUnidad}, {x.Condicion.ToLower()})", x.Cantidad, maximo);
+            if (!nueva.HasValue || nueva.Value == x.Cantidad)
+            {
+                return;
+            }
+            var devolucion = Devolucion.Nada;
+            if (nueva.Value < x.Cantidad)
+            {
+                var d = frmDestino.Pedir(this, Nombre(x), x.Cantidad - nueva.Value, x.TipoUnidad, x.Estado);
+                if (!d.HasValue)
+                {
+                    return;
+                }
+                devolucion = d.Value;
+            }
+            Dictionary<int, decimal> antes = null;
+            Mensajes.Intentar(this, () => antes = Agotados.Antes(new[] { x.IdMaterial }));
+            bool guardado = Mensajes.Intentar(this, () => modelos.CambiarCantidad(x.IdMaterialModelo, nueva.Value, devolucion));
+            Recargar(m.IdModelo, guardado ? antes : null);
+        }
+
+        /// <summary>Quita el material del modelo; pregunta cuánto vuelve al stock (nuevo o usado) y cuánto se descarta.</summary>
+        private void QuitarMaterial()
+        {
+            var m = ModeloSeleccionado();
+            var x = MaterialElegido();
+            if (m == null || x == null)
+            {
+                return;
+            }
+            var devolucion = frmDestino.Pedir(this, Nombre(x), x.Cantidad, x.TipoUnidad, x.Estado);
+            if (!devolucion.HasValue)
+            {
+                return;
+            }
+            Mensajes.Intentar(this, () => modelos.QuitarMaterial(x.IdMaterialModelo, devolucion.Value));
+            Recargar(m.IdModelo, null);
+        }
+
+        private void Recargar(int idModelo, Dictionary<int, decimal> antes)
+        {
+            Mensajes.Intentar(this, () => CargarModelos(idModelo));
+            if (antes != null)
+            {
+                Agotados.Revisar(this, antes);
+            }
         }
 
         /// <summary>Ancho del listado cuando el detalle está a su lado; centrado conserva ese ancho.</summary>
@@ -134,6 +272,7 @@ namespace Aviones_2._0.Forms.Modelos
             botModificar.Enabled = m != null;
             botEliminar.Enabled = m != null;
             botImprimirMateriales.Enabled = m != null;
+            botAgregarMaterial.Enabled = m != null;
             // Sin modelo elegido no se muestra el detalle (foto, materiales, total): aparece al elegir uno
             tlpDetalle.Visible = m != null;
             AcomodarLista();
@@ -151,10 +290,14 @@ namespace Aviones_2._0.Forms.Modelos
             {
                 var materiales = modelos.ListarMateriales(m.IdModelo);
                 dgvMateriales.DataSource = OrdenGrilla.Aplicar(dgvMateriales, materiales);
-                labMateriales.Text = $"Materiales de {m.Nombre}" + (string.IsNullOrEmpty(m.Alias) ? "" : $" ({m.Alias})");
+                // Sin materiales no se muestra la lista vacía: sólo el título lo dice
+                dgvMateriales.Visible = materiales.Count > 0;
+                string nombre = m.Nombre + (string.IsNullOrEmpty(m.Alias) ? "" : $" ({m.Alias})");
+                labMateriales.Text = materiales.Count > 0 ? $"Materiales de {nombre}" : $"{nombre} no tiene materiales";
                 labTotal.Text = $"Total: $ {Numeros.DineroRedondo(materiales.Sum(x => x.Subtotal))}";
                 MostrarFoto(Imagenes.DesdeBytes(modelos.ObtenerFoto(m.IdModelo)));
             });
+            ActualizarBotonesMaterial();
         }
 
         private void Filtro_Changed(object sender, EventArgs e)

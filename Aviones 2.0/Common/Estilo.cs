@@ -197,6 +197,8 @@ namespace Aviones_2._0.Common
             salir.Margin = Padding.Empty;
             salir.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             salir.Bounds = LugarSalir;
+            // Dentro de una sección se regresa a la pantalla principal; sólo ahí se sale del programa
+            salir.Text = "REGRESAR";
             form.Controls.Add(salir);
             salir.BringToFront();
         }

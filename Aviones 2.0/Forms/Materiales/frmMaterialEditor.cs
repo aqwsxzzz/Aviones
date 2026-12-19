@@ -75,7 +75,15 @@ namespace Aviones_2._0.Forms.Materiales
 
         private int? familiaAvisada;
         private Label labFoto;
-        private readonly TextBox txtFotoNumero = new TextBox { Width = 160, MaxLength = 50 };
+        /// <summary>El número de la foto: el nombre del archivo, se completa solo al cargarla.</summary>
+        private string fotoNumero;
+
+        /// <summary>Junto al título: "Foto N° 23", sólo como dato.</summary>
+        private void MostrarFotoNumero(string numero)
+        {
+            fotoNumero = string.IsNullOrWhiteSpace(numero) ? null : numero.Trim();
+            labFoto.Text = fotoNumero == null ? "Foto" : "Foto N° " + fotoNumero;
+        }
 
         private void FamiliaCambiada()
         {
@@ -145,7 +153,7 @@ namespace Aviones_2._0.Forms.Materiales
             tlpPrincipal.RowCount++;
             tlpPrincipal.RowStyles.Insert(filaFoto, new RowStyle(SizeType.AutoSize));
             tlpPrincipal.SetCellPosition(flpImagen, new TableLayoutPanelCellPosition(1, filaFoto));
-            labFoto = new Label { Text = "Foto", AutoSize = true, Margin = new Padding(3, 8, 3, 3) };
+            labFoto = new Label { Text = "Foto", AutoSize = true, MaximumSize = new System.Drawing.Size(165, 0), Margin = new Padding(3, 8, 3, 3) };
             tlpPrincipal.Controls.Add(labFoto, 0, filaFoto);
             tlpPrincipal.SetColumnSpan(grpLote, 2);
             tlpPrincipal.SetColumnSpan(flpBotones, 2);
@@ -166,9 +174,6 @@ namespace Aviones_2._0.Forms.Materiales
                 b.Width = 160;
                 botonesFoto.Controls.Add(b);
             }
-            // El número de la foto (el nombre del archivo); se completa solo al cargarla y se puede corregir
-            botonesFoto.Controls.Add(new Label { Text = "Foto N°", AutoSize = true, Margin = new Padding(3, 8, 3, 0) });
-            botonesFoto.Controls.Add(txtFotoNumero);
             flpImagen.Controls.Add(botonesFoto);
 
             // Primer ingreso: título y dato, un renglón cada uno
@@ -425,7 +430,7 @@ namespace Aviones_2._0.Forms.Materiales
             txtAComprar.Text = Numeros.Cantidad(m.StockMinimo);
             chkSeRepone.Checked = m.SeRepone;
             txtNota.Text = m.Nota;
-            txtFotoNumero.Text = m.FotoNumero;
+            MostrarFotoNumero(m.FotoNumero);
         }
 
         private void CargarUnidades(int? seleccionar)
@@ -485,7 +490,7 @@ namespace Aviones_2._0.Forms.Materiales
             {
                 imagen = nueva;
                 imagenCambiada = true;
-                txtFotoNumero.Text = archivo;
+                MostrarFotoNumero(archivo);
                 Imagenes.Mostrar(picImagen, Imagenes.DesdeBytes(imagen), fotoMaxima);
             }
         }
@@ -494,7 +499,7 @@ namespace Aviones_2._0.Forms.Materiales
         {
             imagen = null;
             imagenCambiada = true;
-            txtFotoNumero.Clear();
+            MostrarFotoNumero(null);
             Imagenes.Mostrar(picImagen, null, fotoMaxima);
         }
 
@@ -567,7 +572,7 @@ namespace Aviones_2._0.Forms.Materiales
                 StockMinimo = stockMinimo,
                 SeRepone = chkSeRepone.Checked,
                 Nota = Limpio(txtNota.Text),
-                FotoNumero = Limpio(txtFotoNumero.Text)
+                FotoNumero = fotoNumero
             };
 
             if (!ConfirmarSiEstaRepetido(material))
@@ -583,7 +588,6 @@ namespace Aviones_2._0.Forms.Materiales
             if (otro != null && !Mensajes.Confirmar(this,
                     $"La foto N° {material.FotoNumero} ya la tiene:\n\n    {otro.Familia} {otro.Descripcion}\n\n¿Guardar igual con ese número?", "Foto repetida"))
             {
-                txtFotoNumero.Focus();
                 return;
             }
 

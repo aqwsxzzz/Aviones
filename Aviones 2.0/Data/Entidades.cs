@@ -291,6 +291,12 @@ namespace Aviones_2._0.Data
 
         public decimal ValorUnitario { get; set; }
         public DateTime FechaIngreso { get; set; } = DateTime.Today;
+
+        /// <summary>
+        /// Sólo para mostrar en la lista de lotes: lo que está puesto en un modelo (el avión donde está).
+        /// No es un lote: lo que tiene ya salió del lote de donde se tomó.
+        /// </summary>
+        public string EnModelo { get; set; }
     }
 
     /// <summary>En qué modelo se usa un material y cuánto.</summary>

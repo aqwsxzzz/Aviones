@@ -4,6 +4,30 @@ Se muestran al abrir el programa después de actualizarlo, y desde el botón NOV
 Formato:  "= versión"  empieza una versión;  "* "  lo pedido;  "> "  lo que se hizo;
 "! "  en qué quedó distinto a lo pedido (opcional). Las demás líneas no se muestran.
 
+= 0.14.0
+* Con una foto de fondo, cada cambio en los datos hace parpadear la pantalla; con el fondo liso no.
+> Corregido: con foto de fondo la pantalla se arma entera antes de mostrarse, así no parpadea. No era la memoria ni el procesador: cada parte transparente volvía a dibujar la foto.
+
+* La foto chica no debe tener fondo, sólo la imagen; el fondo, sólo al agrandarla. Y sacar los bordes que hace la foto con el fondo.
+> Esos recuadros venían de las fotos mismas: tienen pintado un fondo liso de un color casi igual al de la pantalla. Ahora, si los bordes de la foto son de un color liso, ese color no se muestra: la foto chica queda sobre el fondo de la pantalla (color o foto) y la grande sobre el color de la sección. Las fotos guardadas no se cambian.
+! Si alguna foto pierde una parte que no debía (algo del mismo color que el fondo pegado al borde), avisar.
+
+* MODELOS: si el modelo no tiene materiales, que no aparezca la lista. Y poder modificar y eliminar sus materiales.
+> Sin materiales, en lugar de la lista dice "(modelo) no tiene materiales". Debajo hay botones Agregar material, Modificar material (cambia la cantidad; también con doble clic) y Quitar material, como los de los lotes en Materiales. Al bajar o quitar, pregunta cuánto vuelve al stock como nuevo o usado. Se guarda en el momento.
+
+* Al poner un material en un modelo, que en MATERIALES aparezca como un lote más: Ubicación "Modelo (nombre)", estado Usado, con la cantidad puesta; y que al lote original se le descuente.
+> En la lista de lotes del material, después de sus lotes aparece en cursiva un renglón por cada modelo donde está: Ubicación "Modelo Aubriot", Compra "Usado" y la cantidad puesta. Al lote de donde salió ya se le descuenta.
+! No es un lote de verdad: si lo fuera, esas piezas se contarían dos veces en la cantidad y el valor, y figurarían disponibles estando puestas en el avión. Por eso se cambia desde MODELOS (en Materiales esos renglones son sólo para ver). La lista aparte "Usado en modelos" ya no hace falta y se sacó.
+
+* Dentro de MATERIALES, MODELOS y COMPRAS el botón SALIR debe decir REGRESA; SALIR sólo donde se sale del programa.
+> Así quedó, como "REGRESAR". La pantalla principal sigue con "SALIR DEL SISTEMA".
+
+* La ventana de NUEVO material sin el renglón blanco de arriba ni la X.
+> Así quedó. Se cierra con CANCELAR o Esc.
+
+* El número de foto seguido del título, sin recuadro, del color del fondo, sólo como dato (Foto N° 23).
+> Así quedó: dice "Foto N° 23" en el lugar del título Foto. Se completa solo con el nombre del archivo al cargar la foto.
+
 = 0.13.0
 * Fondo de los títulos de las columnas en un gris más claro.
 > Así quedó, en todas las listas.
