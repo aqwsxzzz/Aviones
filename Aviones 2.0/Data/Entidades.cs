@@ -291,12 +291,75 @@ namespace Aviones_2._0.Data
 
         public decimal ValorUnitario { get; set; }
         public DateTime FechaIngreso { get; set; } = DateTime.Today;
+    }
 
-        /// <summary>
-        /// Sólo para mostrar en la lista de lotes: lo que está puesto en un modelo (el avión donde está).
-        /// No es un lote: lo que tiene ya salió del lote de donde se tomó.
-        /// </summary>
-        public string EnModelo { get; set; }
+    /// <summary>
+    /// Un renglón de la lista de lotes de un material. Las compras se guardan una por una, pero se muestran juntas:
+    /// lo nuevo por ubicación, lo usado por ubicación y lo puesto en cada modelo (que siempre es usado).
+    /// Fabricantes distintos van en renglones distintos.
+    /// </summary>
+    public class RenglonLote
+    {
+        public string Fabricante { get; private set; }
+        public string Ubicacion { get; private set; }
+        public decimal Nuevo { get; private set; }
+        public decimal Usado { get; private set; }
+        public decimal Cantidad => Nuevo + Usado;
+
+        /// <summary>Promedio de las compras del renglón, según cuánto queda de cada una.</summary>
+        public decimal ValorUnitario { get; private set; }
+
+        /// <summary>El modelo donde está puesto; null si está guardado en una ubicación.</summary>
+        public string EnModelo { get; private set; }
+
+        /// <summary>Las compras que forman el renglón, de la más vieja a la más nueva.</summary>
+        public List<Lote> Compras { get; private set; }
+
+        public static List<RenglonLote> Agrupar(List<Lote> lotes, List<UsoDeMaterial> usos)
+        {
+            var partes = lotes.SelectMany(l => new[]
+            {
+                new { Lote = l, Usado = false, Cantidad = l.DisponibleNuevo },
+                new { Lote = l, Usado = true, Cantidad = l.DisponibleUsado }
+            })
+            // De una compra sin nada disponible queda un renglón en cero, para poder corregirla o eliminarla
+            .Where(p => p.Cantidad > 0 || (p.Lote.Disponible == 0 && p.Usado == p.Lote.CompradoUsado));
+
+            var guardado = partes
+                .GroupBy(p => new { p.Usado, p.Lote.IdFabricante, p.Lote.IdUbicacion })
+                .OrderBy(g => g.Key.Usado)
+                .Select(g => new RenglonLote
+                {
+                    Fabricante = g.First().Lote.Fabricante,
+                    Ubicacion = g.First().Lote.Ubicacion,
+                    Nuevo = g.Key.Usado ? 0 : g.Sum(p => p.Cantidad),
+                    Usado = g.Key.Usado ? g.Sum(p => p.Cantidad) : 0,
+                    ValorUnitario = Promedio(g.Select(p => (p.Cantidad, p.Lote.ValorUnitario)).ToList()),
+                    Compras = g.Select(p => p.Lote).ToList()
+                });
+
+            var enModelos = usos
+                .Join(lotes, u => u.IdLote, l => l.IdLote, (u, l) => new { Uso = u, Lote = l })
+                .GroupBy(x => new { x.Uso.IdModelo, x.Uso.Modelo, x.Lote.IdFabricante })
+                .OrderBy(g => g.Key.Modelo)
+                .Select(g => new RenglonLote
+                {
+                    Fabricante = g.First().Lote.Fabricante,
+                    Ubicacion = "Modelo " + g.Key.Modelo,
+                    EnModelo = g.Key.Modelo,
+                    Usado = g.Sum(x => x.Uso.Cantidad),
+                    ValorUnitario = Promedio(g.Select(x => (x.Uso.Cantidad, x.Lote.ValorUnitario)).ToList()),
+                    Compras = g.Select(x => x.Lote).Distinct().ToList()
+                });
+
+            return guardado.Concat(enModelos).ToList();
+        }
+
+        private static decimal Promedio(List<(decimal Cantidad, decimal Valor)> partes)
+        {
+            decimal total = partes.Sum(p => p.Cantidad);
+            return total > 0 ? partes.Sum(p => p.Cantidad * p.Valor) / total : partes.Average(p => p.Valor);
+        }
     }
 
     /// <summary>En qué modelo se usa un material y cuánto.</summary>
@@ -393,6 +456,9 @@ namespace Aviones_2._0.Data
         public int IdLote { get; set; }
         public string Estado { get; set; }
         public string Condicion => EstadosMaterial.Nombre(Estado);
+
+        /// <summary>Lo que está puesto en un modelo es usado, haya salido del stock nuevo o del usado.</summary>
+        public string CondicionEnModelo => EstadosMaterial.Nombre(EstadosMaterial.Usado);
         public int IdMaterial { get; set; }
         public string Familia { get; set; }
         public string Grupo { get; set; }

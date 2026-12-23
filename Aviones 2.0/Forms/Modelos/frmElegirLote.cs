@@ -15,19 +15,19 @@ namespace Aviones_2._0.Forms.Modelos
     public partial class frmElegirLote : Form
     {
         /// <summary>
-        /// El stock nuevo o el usado de un lote, como se muestra: con lo disponible descontando
-        /// lo que ya se tomó en la edición sin guardar. Un lote con los dos stocks aparece dos veces.
+        /// Lo nuevo o lo usado de un material en una ubicación, igual que en la lista de lotes de Materiales:
+        /// puede juntar varias compras. Lo disponible descuenta lo que ya se tomó en la edición sin guardar.
         /// </summary>
         public class LoteVista
         {
-            public Lote Lote { get; set; }
+            /// <summary>Las compras, de la más vieja a la más nueva, con lo que queda de cada una.</summary>
+            public List<(Lote Lote, decimal Disponible)> Compras { get; set; }
             public string Estado { get; set; }
             public string Condicion => EstadosMaterial.Nombre(Estado);
-            public string Fabricante => Lote.Fabricante;
-            public string Ubicacion => Lote.Ubicacion;
-            public decimal Disponible { get; set; }
-            public decimal ValorUnitario => Lote.ValorUnitario;
-            public DateTime FechaIngreso => Lote.FechaIngreso;
+            public string Fabricante => Compras[0].Lote.Fabricante;
+            public string Ubicacion => Compras[0].Lote.Ubicacion;
+            public decimal Disponible => Compras.Sum(c => c.Disponible);
+            public decimal ValorUnitario => Compras.Sum(c => c.Disponible * c.Lote.ValorUnitario) / Disponible;
         }
 
         private readonly MaterialRepositorio materiales = new MaterialRepositorio();
@@ -53,6 +53,7 @@ namespace Aviones_2._0.Forms.Modelos
             dgvMateriales.BackgroundColor = BackColor;
             dgvLotes.BackgroundColor = BackColor;
             OrdenGrilla.Habilitar(dgvMateriales, dgvLotes);
+            colLoteFecha.Visible = false;   // los lotes van por nuevo o usado y ubicación, no por fecha
             Estilo.Botones(botAgregar);
             Estilo.BotonSecundario(botListo);
         }
@@ -71,6 +72,12 @@ namespace Aviones_2._0.Forms.Modelos
                 CargarMateriales();
             });
             ActiveControl = txtBuscar;
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            Mensajes.Intentar(this, CargarLotes);   // al mostrarse, la grilla elige sola el primer lote
         }
 
         private void CargarMateriales()
@@ -108,12 +115,21 @@ namespace Aviones_2._0.Forms.Modelos
             var vistas = lotes.ListarPorMaterial(m.IdMaterial, soloConStock: true)
                 .SelectMany(l => new[]
                 {
-                    new LoteVista { Lote = l, Estado = EstadosMaterial.Nuevo, Disponible = l.DisponibleNuevo - usoPendiente(l.IdLote, EstadosMaterial.Nuevo) },
-                    new LoteVista { Lote = l, Estado = EstadosMaterial.Usado, Disponible = l.DisponibleUsado - usoPendiente(l.IdLote, EstadosMaterial.Usado) }
+                    new { Lote = l, Estado = EstadosMaterial.Nuevo, Disponible = l.DisponibleNuevo - usoPendiente(l.IdLote, EstadosMaterial.Nuevo) },
+                    new { Lote = l, Estado = EstadosMaterial.Usado, Disponible = l.DisponibleUsado - usoPendiente(l.IdLote, EstadosMaterial.Usado) }
                 })
-                .Where(v => v.Disponible > 0)
+                .Where(p => p.Disponible > 0)
+                .GroupBy(p => new { p.Estado, p.Lote.IdFabricante, p.Lote.IdUbicacion })
+                .OrderBy(g => g.Key.Estado == EstadosMaterial.Usado)
+                .Select(g => new LoteVista { Estado = g.Key.Estado, Compras = g.Select(p => (p.Lote, p.Disponible)).ToList() })
                 .ToList();
             dgvLotes.DataSource = OrdenGrilla.Aplicar(dgvLotes, vistas);
+            if (vistas.Count > 1)
+            {
+                // Con más de un lote no se elige ninguno solo: decide quien carga
+                dgvLotes.ClearSelection();
+                dgvLotes.CurrentCell = null;
+            }
             labLotes.Text = vistas.Count == 1
                 ? $"Stock de {Descripcion(m)}"
                 : $"Stock de {Descripcion(m)} ({vistas.Count} opciones): elija de cuál se usa";
@@ -165,7 +181,7 @@ namespace Aviones_2._0.Forms.Modelos
             var vista = LoteSeleccionado();
             if (m == null || vista == null)
             {
-                Mensajes.Aviso(this, "Elija un material y el lote del que se usa.");
+                Mensajes.Aviso(this, m == null ? "Elija un material." : "Hay más de un lote: elija en la lista de abajo de cuál se descuenta.");
                 return;
             }
             if (!Numeros.TryLeer(txtCantidad.Text, out decimal cantidad) || cantidad <= 0)
@@ -181,18 +197,29 @@ namespace Aviones_2._0.Forms.Modelos
                 return;
             }
 
-            agregar(new FilaMaterial
+            // Si el lote junta varias compras, se descuenta primero de la más vieja
+            decimal falta = cantidad;
+            foreach (var compra in vista.Compras)
             {
-                IdLote = vista.Lote.IdLote,
-                Estado = vista.Estado,
-                IdMaterial = m.IdMaterial,
-                Familia = m.Familia,
-                Material = Descripcion(m),
-                Fabricante = vista.Fabricante,
-                Unidad = m.TipoUnidad,
-                Cantidad = cantidad,
-                ValorUnitario = vista.ValorUnitario
-            });
+                decimal toma = Math.Min(falta, compra.Disponible);
+                if (toma <= 0)
+                {
+                    break;
+                }
+                falta -= toma;
+                agregar(new FilaMaterial
+                {
+                    IdLote = compra.Lote.IdLote,
+                    Estado = vista.Estado,
+                    IdMaterial = m.IdMaterial,
+                    Familia = m.Familia,
+                    Material = Descripcion(m),
+                    Fabricante = vista.Fabricante,
+                    Unidad = m.TipoUnidad,
+                    Cantidad = toma,
+                    ValorUnitario = compra.Lote.ValorUnitario
+                });
+            }
 
             labEstado.Text = $"Agregado: {Numeros.Cantidad(cantidad)} {m.TipoUnidad} de {Descripcion(m)} ({vista.Condicion.ToLower()})";
             txtCantidad.Clear();

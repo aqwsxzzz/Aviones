@@ -4,6 +4,27 @@ Se muestran al abrir el programa después de actualizarlo, y desde el botón NOV
 Formato:  "= versión"  empieza una versión;  "* "  lo pedido;  "> "  lo que se hizo;
 "! "  en qué quedó distinto a lo pedido (opcional). Las demás líneas no se muestran.
 
+= 0.15.0
+* En la pantalla inicial de cada división el botón debe decir SALIR; más adentro, REGRESA. En las tres divisiones.
+> Corregido (la versión anterior lo había entendido mal): al entrar dice SALIR. Con un material, un modelo o un pedido elegido, o recibiendo un pedido, dice REGRESAR y vuelve a la pantalla inicial de la división. Esc hace lo mismo.
+
+* Bajar los datos de la pantalla de NUEVO hasta la línea naranja.
+> Así quedó.
+
+* MODIFICAR material sin el encabezado blanco; el número de foto en el recuadro, en un solo renglón.
+> Así quedó, y también en NUEVO: el número va debajo de "Quitar foto". La ventana es de un color un poco más oscuro, para que se distinga sin el borde.
+
+* Los lotes separados por material Nuevo o Usado y no por fecha; el usado, según la ubicación o el modelo donde está. Sin la columna Compra.
+> La lista de lotes tiene un renglón por lo nuevo en cada ubicación, otro por lo usado en cada ubicación y uno por cada modelo. Se sacaron Compra e Ingreso. En MODELOS, lo puesto en un avión figura siempre como Usado.
+! Cada compra se sigue guardando con su fecha y su valor; sólo se muestran juntas, con el valor promedio. Si un renglón junta varias compras, Modificar y Eliminar lote preguntan cuál. Fabricantes distintos van en renglones distintos.
+! Una compra que ya no tiene nada guardado (está toda en modelos) queda en un renglón en cero, para poder corregirla.
+
+* Los espacios vacíos de las listas, transparentes.
+> La lista de lotes termina en su último renglón y debajo se ve el fondo.
+
+* Al poner un material en un modelo, que muestre sus lotes (nuevo y usado) para decidir de cuál se descuenta.
+> Al agregar material, los lotes aparecen debajo de la lista de materiales. Si hay más de uno no viene ninguno elegido: hay que elegirlo.
+
 = 0.14.0
 * Con una foto de fondo, cada cambio en los datos hace parpadear la pantalla; con el fondo liso no.
 > Corregido: con foto de fondo la pantalla se arma entera antes de mostrarse, así no parpadea. No era la memoria ni el procesador: cada parte transparente volvía a dibujar la foto.

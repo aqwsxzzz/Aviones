@@ -190,6 +190,15 @@ namespace Aviones_2._0.Common
             }
         }
 
+        /// <summary>
+        /// En la pantalla inicial de una sección el botón dice SALIR (sale de la sección); más adentro
+        /// (con algo elegido, o recibiendo un pedido) dice REGRESAR y vuelve a la pantalla inicial.
+        /// </summary>
+        public static void SalirORegresar(Button salir, bool adentro) => salir.Text = adentro ? "REGRESAR" : "SALIR";
+
+        /// <summary>El color de una sección, más oscuro: para una ventana sin borde que tiene que distinguirse de la pantalla.</summary>
+        public static Color MasOscuro(Color c) => Color.FromArgb((int)(c.R * 0.82), (int)(c.G * 0.86), (int)(c.B * 0.92));
+
         /// <summary>Saca el botón de salir de donde esté y lo pone en <see cref="LugarSalir"/>, encima de todo.</summary>
         public static void SalirAbajoALaDerecha(Form form, Button salir)
         {
@@ -197,8 +206,6 @@ namespace Aviones_2._0.Common
             salir.Margin = Padding.Empty;
             salir.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             salir.Bounds = LugarSalir;
-            // Dentro de una sección se regresa a la pantalla principal; sólo ahí se sale del programa
-            salir.Text = "REGRESAR";
             form.Controls.Add(salir);
             salir.BringToFront();
         }

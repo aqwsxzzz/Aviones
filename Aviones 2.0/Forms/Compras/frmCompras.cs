@@ -125,13 +125,12 @@ namespace Aviones_2._0.Forms.Compras
             botRecibir.Click += (s, e) => RecibirPedido();
             botPasarAStock.Click += (s, e) => PasarAStock();
             botCancelarRecepcion.Click += (s, e) => SalirDeRecepcion();
-            botSalir.Click += (s, e) => Close();
+            botSalir.Click += (s, e) => SalirORegresar();
             KeyDown += (s, e) =>
             {
                 if (e.KeyCode == Keys.Escape)
                 {
-                    if (recepcion != null) SalirDeRecepcion();
-                    else Close();
+                    SalirORegresar();
                 }
             };
             Load += (s, e) => Cargar();
@@ -592,8 +591,30 @@ namespace Aviones_2._0.Forms.Compras
         private StockCritico MaterialSeleccionado() =>
             dgvMateriales.SelectedRows.Count > 0 ? dgvMateriales.SelectedRows[0].DataBoundItem as StockCritico : null;
 
+        /// <summary>Recibiendo un pedido, o con algo elegido en una de las listas.</summary>
+        private bool Adentro => recepcion != null || dgvPedidos.SelectedRows.Count > 0 || dgvMateriales.SelectedRows.Count > 0;
+
+        /// <summary>Vuelve a la pantalla inicial de Compras (sin recibir ni nada elegido); si ya está en ella, sale.</summary>
+        private void SalirORegresar()
+        {
+            if (recepcion != null)
+            {
+                SalirDeRecepcion();
+            }
+            else if (Adentro)
+            {
+                SinElegir(dgvPedidos);
+                SinElegir(dgvMateriales);
+            }
+            else
+            {
+                Close();
+            }
+        }
+
         private void ActualizarBotones()
         {
+            Estilo.SalirORegresar(botSalir, Adentro);
             var pedido = PedidoSeleccionado();
             // Sin nada en la lista de compras, el recuadro Pedidos no se muestra
             grpPedidos.Visible = recepcion == null && pendientes.Count > 0;
@@ -977,6 +998,7 @@ namespace Aviones_2._0.Forms.Compras
             flpStock.Visible = !recibiendo;
             grpPedidos.Visible = !recibiendo && pendientes.Count > 0;
             flpRecepcion.Visible = recibiendo;
+            Estilo.SalirORegresar(botSalir, recibiendo || Adentro);
             ResumeLayout();
 
             if (!recibiendo)

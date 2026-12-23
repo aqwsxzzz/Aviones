@@ -128,7 +128,7 @@ namespace Aviones_2._0.Forms.Modelos
             }
             decimal maximo = x.Cantidad + (x.Estado == EstadosMaterial.Usado ? lote.DisponibleUsado : lote.DisponibleNuevo);
             var nueva = frmCantidad.Pedir(this, "Modificar material",
-                $"¿Cuánto de \"{Nombre(x)}\" usa el modelo? ({x.TipoUnidad}, {x.Condicion.ToLower()})", x.Cantidad, maximo);
+                $"¿Cuánto de \"{Nombre(x)}\" usa el modelo? ({x.TipoUnidad})", x.Cantidad, maximo);
             if (!nueva.HasValue || nueva.Value == x.Cantidad)
             {
                 return;
@@ -269,6 +269,7 @@ namespace Aviones_2._0.Forms.Modelos
         private void MostrarDetalle()
         {
             var m = ModeloSeleccionado();
+            Estilo.SalirORegresar(botSalir, m != null);
             botModificar.Enabled = m != null;
             botEliminar.Enabled = m != null;
             botImprimirMateriales.Enabled = m != null;
@@ -435,13 +436,28 @@ namespace Aviones_2._0.Forms.Modelos
             }
         }
 
-        private void botSalir_Click(object sender, EventArgs e) => Close();
+        private void botSalir_Click(object sender, EventArgs e) => SalirORegresar();
+
+        /// <summary>Con un modelo elegido vuelve al listado, sin ninguno elegido; en el listado, sale de Modelos.</summary>
+        private void SalirORegresar()
+        {
+            if (ModeloSeleccionado() == null)
+            {
+                Close();
+                return;
+            }
+            cargando = true;
+            dgvModelos.ClearSelection();
+            dgvModelos.CurrentCell = null;
+            cargando = false;
+            MostrarDetalle();
+        }
 
         private void frmModelos_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Escape)
             {
-                Close();
+                SalirORegresar();
             }
         }
     }

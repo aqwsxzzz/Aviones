@@ -309,7 +309,7 @@ namespace Aviones_2._0.Forms.Modelos
             //
             // colMatCondicion
             //
-            this.colMatCondicion.DataPropertyName = "Condicion";
+            this.colMatCondicion.DataPropertyName = "CondicionEnModelo";
             this.colMatCondicion.FillWeight = 55F;
             this.colMatCondicion.HeaderText = "Estado";
             this.colMatCondicion.MinimumWidth = 55;

@@ -50,6 +50,10 @@ namespace Aviones_2._0.Forms.Materiales
             InitializeComponent();
             EnColumna();
             Estilo.ColorDeLaSeccion(this);
+            // Sin el renglón blanco del título ni la X (se cierra con CANCELAR o Esc);
+            // un poco más oscura que la pantalla, para que se distinga
+            FormBorderStyle = FormBorderStyle.None;
+            Load += (s, e) => Estilo.CambiarFondo(this, Estilo.MasOscuro(BackColor));
             selFabricante.Configurar(ListaRepositorio.Fabricantes(), "Fabricantes");
             selUbicacion.Configurar(ListaRepositorio.Ubicaciones(), "Ubicaciones");
             fotoMaxima = picImagen.Size;
@@ -75,14 +79,37 @@ namespace Aviones_2._0.Forms.Materiales
 
         private int? familiaAvisada;
         private Label labFoto;
+
+        /// <summary>
+        /// Con lugar de sobra abajo (al costado del listado tiene su mismo largo), baja todo
+        /// hasta dejar los botones cerca del borde de abajo.
+        /// </summary>
+        public void BajarDatos()
+        {
+            const int margenAbajo = 28;
+            PerformLayout();
+            int finBotones = PointToClient(botGuardar.PointToScreen(new System.Drawing.Point(0, botGuardar.Height))).Y;
+            int bajar = ClientSize.Height - finBotones - margenAbajo;
+            if (bajar > 0)
+            {
+                var p = tlpPrincipal.Padding;
+                tlpPrincipal.Padding = new Padding(p.Left, p.Top + bajar, p.Right, p.Bottom);
+            }
+        }
+
+        /// <summary>Debajo de los botones de la foto, en un solo renglón: "Foto N° 23".</summary>
+        private readonly Label labFotoNumero = new Label
+        {
+            AutoSize = false, AutoEllipsis = true, Size = new System.Drawing.Size(172, 24), Margin = new Padding(3, 6, 0, 0)
+        };
         /// <summary>El número de la foto: el nombre del archivo, se completa solo al cargarla.</summary>
         private string fotoNumero;
 
-        /// <summary>Junto al título: "Foto N° 23", sólo como dato.</summary>
+        /// <summary>El número, sólo como dato.</summary>
         private void MostrarFotoNumero(string numero)
         {
             fotoNumero = string.IsNullOrWhiteSpace(numero) ? null : numero.Trim();
-            labFoto.Text = fotoNumero == null ? "Foto" : "Foto N° " + fotoNumero;
+            labFotoNumero.Text = fotoNumero == null ? "" : "Foto N° " + fotoNumero;
         }
 
         private void FamiliaCambiada()
@@ -153,7 +180,7 @@ namespace Aviones_2._0.Forms.Materiales
             tlpPrincipal.RowCount++;
             tlpPrincipal.RowStyles.Insert(filaFoto, new RowStyle(SizeType.AutoSize));
             tlpPrincipal.SetCellPosition(flpImagen, new TableLayoutPanelCellPosition(1, filaFoto));
-            labFoto = new Label { Text = "Foto", AutoSize = true, MaximumSize = new System.Drawing.Size(165, 0), Margin = new Padding(3, 8, 3, 3) };
+            labFoto = new Label { Text = "Foto", AutoSize = true, Margin = new Padding(3, 8, 3, 3) };
             tlpPrincipal.Controls.Add(labFoto, 0, filaFoto);
             tlpPrincipal.SetColumnSpan(grpLote, 2);
             tlpPrincipal.SetColumnSpan(flpBotones, 2);
@@ -174,6 +201,7 @@ namespace Aviones_2._0.Forms.Materiales
                 b.Width = 160;
                 botonesFoto.Controls.Add(b);
             }
+            botonesFoto.Controls.Add(labFotoNumero);
             flpImagen.Controls.Add(botonesFoto);
 
             // Primer ingreso: título y dato, un renglón cada uno

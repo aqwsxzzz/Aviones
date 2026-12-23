@@ -299,6 +299,31 @@ namespace Aviones_2._0.UnitTests.Data
         }
 
         [TestMethod]
+        public void Renglones_NuevoYUsadoPorUbicacionYUnoPorModelo()
+        {
+            var lista = new System.Collections.Generic.List<Lote>
+            {
+                new Lote { IdLote = 1, IdUbicacion = 1, Ubicacion = "Piso", Cantidad = 4, DisponibleNuevo = 1, DisponibleUsado = 1, ValorUnitario = 2 },
+                new Lote { IdLote = 2, IdUbicacion = 1, Ubicacion = "Piso", Cantidad = 3, DisponibleNuevo = 3, ValorUnitario = 6 },
+                new Lote { IdLote = 3, IdUbicacion = 2, Ubicacion = "Caja", Cantidad = 1, ValorUnitario = 9 }
+            };
+            var usos = new System.Collections.Generic.List<UsoDeMaterial>
+            {
+                new UsoDeMaterial { IdModelo = 7, Modelo = "Aubriot", IdLote = 1, Estado = "N", Cantidad = 2 },
+                new UsoDeMaterial { IdModelo = 7, Modelo = "Aubriot", IdLote = 3, Estado = "N", Cantidad = 1 }
+            };
+
+            var r = RenglonLote.Agrupar(lista, usos);
+
+            Assert.AreEqual(4, r.Count);
+            Assert.AreEqual(("Piso", 4m, 0m, 5m, 2), (r[0].Ubicacion, r[0].Nuevo, r[0].Usado, r[0].ValorUnitario, r[0].Compras.Count));
+            // La compra terminada queda en cero, para poder corregirla
+            Assert.AreEqual(("Caja", 0m, 0m), (r[1].Ubicacion, r[1].Nuevo, r[1].Usado));
+            Assert.AreEqual(("Piso", 0m, 1m), (r[2].Ubicacion, r[2].Nuevo, r[2].Usado));
+            Assert.AreEqual(("Modelo Aubriot", 0m, 3m, "Aubriot"), (r[3].Ubicacion, r[3].Nuevo, r[3].Usado, r[3].EnModelo));
+        }
+
+        [TestMethod]
         public void LoteEliminar_UsadoEnModeloNoSePuede()
         {
             var (_, idLote) = CrearMaterialConLote(5m);

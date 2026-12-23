@@ -45,26 +45,27 @@ namespace Aviones_2._0.Forms.Materiales
             FondoDeSeccion.Habilitar(this, "materiales");
             dgvLotes.SelectionChanged += (s, e) => ActualizarBotonesLote();
             // Ubicación más ancha: ahí va "Modelo" y el nombre del avión
-            colLoteUbicacion.FillWeight = 400F;
+            colLoteUbicacion.FillWeight = 250F;
             colLoteFabricante.MinimumWidth = 65;
             colLoteValor.MinimumWidth = 52;
             foreach (var c in new[] { colLoteCantidad, colLoteNuevo, colLoteUsado })
             {
-                c.Width = 40;
+                c.Width = 48;
             }
-            // Lo que está en un modelo, en cursiva y sin fecha de ingreso (no es un ingreso)
+            // Los lotes se separan en nuevo y usado, por ubicación: sin cómo se compró ni la fecha
+            colLoteCompra.Visible = false;
+            colLoteFecha.Visible = false;
+            colLoteNuevo.DataPropertyName = nameof(RenglonLote.Nuevo);
+            colLoteUsado.DataPropertyName = nameof(RenglonLote.Usado);
+            ListaPrincipal.HastaElUltimoRenglon(dgvLotes);
+            // Lo que está en un modelo, en cursiva
             var cursiva = new Font(dgvLotes.Font, FontStyle.Italic);
             dgvLotes.Disposed += (s, e) => cursiva.Dispose();
             dgvLotes.CellFormatting += (s, e) =>
             {
-                if (e.RowIndex >= 0 && dgvLotes.Rows[e.RowIndex].DataBoundItem is Lote l && l.EnModelo != null)
+                if (e.RowIndex >= 0 && dgvLotes.Rows[e.RowIndex].DataBoundItem is RenglonLote l && l.EnModelo != null)
                 {
                     e.CellStyle.Font = cursiva;
-                    if (dgvLotes.Columns[e.ColumnIndex] == colLoteFecha)
-                    {
-                        e.Value = "";
-                        e.FormattingApplied = true;
-                    }
                 }
             };
             OrdenGrilla.Habilitar(dgvMateriales, dgvLotes, dgvUsos);
@@ -191,40 +192,24 @@ namespace Aviones_2._0.Forms.Materiales
         private MaterialStock MaterialSeleccionado() =>
             dgvMateriales.SelectedRows.Count > 0 ? dgvMateriales.SelectedRows[0].DataBoundItem as MaterialStock : null;
 
-        /// <summary>El lote elegido; los renglones de lo que está en un modelo no cuentan (se cambian desde Modelos).</summary>
-        private Lote LoteSeleccionado() =>
-            dgvLotes.SelectedRows.Count > 0 && dgvLotes.SelectedRows[0].DataBoundItem is Lote l && l.EnModelo == null ? l : null;
+        /// <summary>El renglón de lotes elegido; los de lo que está en un modelo no cuentan (se cambian desde Modelos).</summary>
+        private RenglonLote LoteSeleccionado() =>
+            dgvLotes.SelectedRows.Count > 0 && dgvLotes.SelectedRows[0].DataBoundItem is RenglonLote l && l.EnModelo == null ? l : null;
 
-        /// <summary>
-        /// Lo que está puesto en cada modelo, como un renglón más de la lista de lotes: Ubicación "Modelo X",
-        /// usado, con lo que tiene puesto. Se toman los datos del lote de donde salió.
-        /// </summary>
-        private static List<Lote> EnModelos(List<Lote> listaLotes, List<UsoDeMaterial> usos) =>
-            usos.GroupBy(u => new { u.IdModelo, u.Modelo, u.IdLote })
-                .Select(g =>
-                {
-                    var origen = listaLotes.FirstOrDefault(l => l.IdLote == g.Key.IdLote);
-                    decimal cantidad = g.Sum(u => u.Cantidad);
-                    return new Lote
-                    {
-                        IdLote = g.Key.IdLote,
-                        EnModelo = g.Key.Modelo,
-                        Fabricante = origen?.Fabricante,
-                        Ubicacion = "Modelo " + g.Key.Modelo,
-                        CompradoUsado = true,
-                        Cantidad = cantidad,
-                        DisponibleUsado = cantidad,
-                        ValorUnitario = origen?.ValorUnitario ?? 0,
-                        FechaIngreso = origen?.FechaIngreso ?? DateTime.Today
-                    };
-                })
-                .OrderBy(l => l.EnModelo)
-                .ToList();
+        /// <summary>La compra del renglón elegido; si junta varias, pregunta cuál.</summary>
+        private Lote ElegirCompra(string accion)
+        {
+            var renglon = LoteSeleccionado();
+            return renglon == null ? null
+                : renglon.Compras.Count == 1 ? renglon.Compras[0]
+                : frmElegirCompra.Pedir(this, renglon, accion);
+        }
 
         private void MostrarDetalle()
         {
             var m = MaterialSeleccionado();
             bool hay = m != null;
+            Estilo.SalirORegresar(botSalir, hay);
             botModificar.Enabled = hay;
             botEliminar.Enabled = hay;
             botAgregarLote.Enabled = hay;
@@ -249,10 +234,10 @@ namespace Aviones_2._0.Forms.Materiales
                 Mensajes.Intentar(this, () =>
                 {
                     var listaLotes = lotes.ListarPorMaterial(m.IdMaterial);
-                    labLotes.Text = $"Lotes de {Descripcion(m)} ({listaLotes.Count})";
-                    // Después de los lotes, lo que está puesto en cada modelo (en cursiva)
-                    var usos = materiales.ListarUsos(m.IdMaterial);
-                    dgvLotes.DataSource = OrdenGrilla.Aplicar(dgvLotes, listaLotes).Concat(EnModelos(listaLotes, usos)).ToList();
+                    // Lo nuevo y lo usado por ubicación y, después, lo que está puesto en cada modelo (en cursiva)
+                    var renglones = RenglonLote.Agrupar(listaLotes, materiales.ListarUsos(m.IdMaterial));
+                    labLotes.Text = $"Lotes de {Descripcion(m)} ({renglones.Count})";
+                    dgvLotes.DataSource = OrdenGrilla.Aplicar(dgvLotes, renglones);
                     // Lo que está en modelos ya se ve en la lista de lotes: la lista aparte no hace falta
                     labUsos.Visible = dgvUsos.Visible = false;
 
@@ -553,8 +538,7 @@ namespace Aviones_2._0.Forms.Materiales
             // y con doble clic en una casilla se copia ese dato al alta (muchos se repiten de un material a otro).
             int? familia = cboFamilia.SelectedValue is int id && id > 0 ? id : (int?)null;
             familiaAntesDelAlta = cboFamilia.SelectedValue as int?;
-            // Sin el renglón blanco del título ni la X: se cierra con CANCELAR (o Esc)
-            alta = new frmMaterialEditor(null, familia) { StartPosition = FormStartPosition.Manual, ShowInTaskbar = false, FormBorderStyle = FormBorderStyle.None };
+            alta = new frmMaterialEditor(null, familia) { StartPosition = FormStartPosition.Manual, ShowInTaskbar = false };
             alta.FamiliaElegida += FiltrarFamilia;
             alta.Load += (s, a) =>
             {
@@ -564,8 +548,7 @@ namespace Aviones_2._0.Forms.Materiales
                 // Del mismo largo que el listado
                 alta.MinimumSize = new Size(0, Math.Min(dgvMateriales.Height, area.Height - 24));
                 alta.Location = new Point(area.Right - alta.Width - 12, Math.Max(area.Top, Math.Min(arriba, area.Bottom - alta.Height)));
-                // Un azul más oscuro que el de la pantalla, para que se distinga del listado
-                Estilo.CambiarFondo(alta, Color.FromArgb((int)(BackColor.R * 0.82), (int)(BackColor.G * 0.86), (int)(BackColor.B * 0.92)));
+                alta.BajarDatos();
             };
             alta.FormClosed += (s, a) => AltaCerrada();
             flpBotones.Enabled = false;
@@ -695,7 +678,7 @@ namespace Aviones_2._0.Forms.Materiales
         private void botModificarLote_Click(object sender, EventArgs e)
         {
             var m = MaterialSeleccionado();
-            var lote = LoteSeleccionado();
+            var lote = ElegirCompra("modificar");
             if (m == null || lote == null)
             {
                 return;
@@ -716,7 +699,7 @@ namespace Aviones_2._0.Forms.Materiales
 
         private void dgvLotes_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
-            if (e.RowIndex >= 0 && dgvLotes.Rows[e.RowIndex].DataBoundItem is Lote l && l.EnModelo != null)
+            if (e.RowIndex >= 0 && dgvLotes.Rows[e.RowIndex].DataBoundItem is RenglonLote l && l.EnModelo != null)
             {
                 Mensajes.Aviso(this, $"Esto está puesto en el modelo {l.EnModelo}.\nSe cambia o se quita desde MODELOS.", "En un modelo");
                 return;
@@ -730,13 +713,18 @@ namespace Aviones_2._0.Forms.Materiales
         private void botEliminarLote_Click(object sender, EventArgs e)
         {
             var m = MaterialSeleccionado();
-            var lote = LoteSeleccionado();
+            var lote = ElegirCompra("eliminar");
             if (m == null || lote == null)
             {
                 return;
             }
-            string pregunta = $"¿Eliminar el lote de {Numeros.Cantidad(lote.Cantidad)} " +
+            string pregunta = $"¿Eliminar la compra de {Numeros.Cantidad(lote.Cantidad)} del {lote.FechaIngreso:dd/MM/yyyy} " +
                               $"({lote.Fabricante}, {lote.Ubicacion}) de \"{Descripcion(m)}\"?";
+            if (lote.DisponibleNuevo > 0 && lote.DisponibleUsado > 0)
+            {
+                // Una misma compra puede verse en dos renglones: se avisa que se va entera
+                pregunta += $"\n\nSe eliminan sus {Numeros.Cantidad(lote.DisponibleNuevo)} nuevos y también sus {Numeros.Cantidad(lote.DisponibleUsado)} usados.";
+            }
             if (Mensajes.Confirmar(this, pregunta, "Eliminar lote"))
             {
                 var antes = new Dictionary<int, decimal> { [m.IdMaterial] = m.Disponible };
@@ -786,15 +774,30 @@ namespace Aviones_2._0.Forms.Materiales
 
         #endregion
 
-        private void botSalir_Click(object sender, EventArgs e) => Close();
+        private void botSalir_Click(object sender, EventArgs e) => SalirORegresar();
+
+        /// <summary>Con un material elegido vuelve al listado, sin ninguno elegido; en el listado, sale de Materiales.</summary>
+        private void SalirORegresar()
+        {
+            if (MaterialSeleccionado() == null)
+            {
+                Close();
+                return;
+            }
+            cargando = true;
+            dgvMateriales.ClearSelection();
+            dgvMateriales.CurrentCell = null;
+            cargando = false;
+            MostrarDetalle();
+        }
 
         private void frmMateriales_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Escape)
             {
-                // Con el alta abierta, Esc la cierra a ella; si no, se sale de Materiales
+                // Con el alta abierta, Esc la cierra a ella; si no, hace lo mismo que el botón SALIR / REGRESAR
                 if (alta != null) alta.Close();
-                else Close();
+                else SalirORegresar();
             }
         }
     }
