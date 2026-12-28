@@ -29,7 +29,7 @@ namespace Aviones_2._0.Common
         /// si había una elegida.
         /// </summary>
         /// <param name="enFila">Si abajo a la izquierda ya hay una fila de botones, el botón va primero en ella.</param>
-        public static void Habilitar(Form pantalla, string seccion, FlowLayoutPanel enFila = null)
+        public static Button Habilitar(Form pantalla, string seccion, FlowLayoutPanel enFila = null)
         {
             var fondo = new FondoDeSeccion(pantalla, seccion);
             var boton = new Button
@@ -64,6 +64,7 @@ namespace Aviones_2._0.Common
             pantalla.HandleCreated += (s, e) => fondo.DibujarDeUnaVez();
             pantalla.Disposed += (s, e) => { pantalla.BackgroundImage?.Dispose(); fondo.foto?.Dispose(); };
             fondo.Cargar();
+            return boton;
         }
 
         private static void Transparentar(Control padre, Color seccion)

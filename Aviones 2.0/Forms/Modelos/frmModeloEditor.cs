@@ -43,6 +43,9 @@ namespace Aviones_2._0.Forms.Modelos
         {
             InitializeComponent();
             Estilo.ColorDeLaSeccion(this);
+            // Como las de Materiales: sin el renglón blanco del título y un poco más oscura que la pantalla
+            FormBorderStyle = FormBorderStyle.None;
+            Load += (s, e) => Estilo.CambiarFondo(this, Estilo.MasOscuro(BackColor));
             fotoMaxima = picFoto.Size;
             this.idModelo = idModelo;
             Estilo.Grilla(dgvMateriales);
@@ -288,6 +291,8 @@ namespace Aviones_2._0.Forms.Modelos
             bool hay = FilaSeleccionada() != null;
             botCambiarCantidad.Enabled = hay;
             botQuitarMaterial.Enabled = hay;
+            // Sin materiales, sólo se puede agregar
+            botCambiarCantidad.Visible = botQuitarMaterial.Visible = filas.Count > 0;
         }
 
         private void ActualizarTotal()

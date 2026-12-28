@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using System;
 using System.Drawing;
 using System.Windows.Forms;
@@ -198,6 +200,45 @@ namespace Aviones_2._0.Common
 
         /// <summary>El color de una sección, más oscuro: para una ventana sin borde que tiene que distinguirse de la pantalla.</summary>
         public static Color MasOscuro(Color c) => Color.FromArgb((int)(c.R * 0.82), (int)(c.G * 0.86), (int)(c.B * 0.92));
+
+        /// <summary>
+        /// Esconde controles mientras se hace algo (por ejemplo, con otra ventana abierta encima) y después los
+        /// vuelve a mostrar. Los renglones donde están conservan su alto, para que lo demás no se mueva.
+        /// </summary>
+        public static void EsconderMientras(Action accion, params Control[] controles)
+        {
+            var renglones = new List<(TableLayoutPanel Tabla, int Renglon, SizeType Tipo, float Alto)>();
+            foreach (var tabla in controles.Select(c => c.Parent).OfType<TableLayoutPanel>().Distinct())
+            {
+                int[] altos = tabla.GetRowHeights();
+                foreach (int r in controles.Where(c => c.Parent == tabla).Select(c => tabla.GetRow(c)).Distinct())
+                {
+                    renglones.Add((tabla, r, tabla.RowStyles[r].SizeType, tabla.RowStyles[r].Height));
+                    tabla.RowStyles[r].SizeType = SizeType.Absolute;
+                    tabla.RowStyles[r].Height = altos[r];
+                }
+            }
+            foreach (var c in controles)
+            {
+                c.Visible = false;
+            }
+            try
+            {
+                accion();
+            }
+            finally
+            {
+                foreach (var c in controles)
+                {
+                    c.Visible = true;
+                }
+                foreach (var x in renglones)
+                {
+                    x.Tabla.RowStyles[x.Renglon].SizeType = x.Tipo;
+                    x.Tabla.RowStyles[x.Renglon].Height = x.Alto;
+                }
+            }
+        }
 
         /// <summary>Saca el botón de salir de donde esté y lo pone en <see cref="LugarSalir"/>, encima de todo.</summary>
         public static void SalirAbajoALaDerecha(Form form, Button salir)

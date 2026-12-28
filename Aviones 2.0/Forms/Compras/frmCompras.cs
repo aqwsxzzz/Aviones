@@ -138,6 +138,43 @@ namespace Aviones_2._0.Forms.Compras
 
         #region Armado de la pantalla
 
+        /// <summary>El ancho de la columna de las fotos.</summary>
+        private const int AnchoFoto = 300;
+        private FlowLayoutPanel filtros, encabezado;
+        private Panel celdaPedidos;
+
+        /// <summary>
+        /// Cada listado va centrado en la pantalla mientras no tiene nada elegido; al elegir algo se corre a la
+        /// izquierda y a su lado aparece la foto. El otro sigue en el centro. Recibiendo, va siempre a la izquierda.
+        /// </summary>
+        private void AcomodarListas()
+        {
+            bool arriba = recepcion == null && PedidoSeleccionado() == null;
+            bool abajo = MaterialSeleccionado() == null;
+            tlp.SuspendLayout();
+            Centrar(celdaPedidos, filtros, picArriba, arriba, true);
+            Centrar(dgvMateriales, encabezado, picAbajo, abajo, recepcion == null);
+            tlp.ResumeLayout();
+        }
+
+        private void Centrar(Control lista, Control titulos, PictureBox foto, bool centrada, bool visible)
+        {
+            // Centrada ocupa también la columna de la foto, con la mitad de ese ancho libre a cada lado:
+            // el listado conserva su ancho. La foto se esconde antes, porque comparten el lugar.
+            if (centrada || !visible)
+            {
+                foto.Visible = false;
+            }
+            int lado = centrada ? AnchoFoto / 2 : 0;
+            tlp.SetColumnSpan(lista, centrada ? 2 : 1);
+            lista.Margin = new Padding(lado, lista.Margin.Top, lado, lista.Margin.Bottom);
+            titulos.Margin = new Padding(lado, titulos.Margin.Top, titulos.Margin.Right, titulos.Margin.Bottom);
+            if (!centrada && visible)
+            {
+                foto.Visible = true;
+            }
+        }
+
         private static PictureBox Foto() => new PictureBox
         {
             Dock = DockStyle.Fill,
@@ -354,7 +391,7 @@ namespace Aviones_2._0.Forms.Compras
         private void ArmarPantalla()
         {
             tlp.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            tlp.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 300F));
+            tlp.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, AnchoFoto));
             tlp.RowStyles.Add(new RowStyle(SizeType.AutoSize));       // título
             tlp.RowStyles.Add(new RowStyle(SizeType.AutoSize));       // filtros de la lista de compras
             tlp.RowStyles.Add(new RowStyle(SizeType.Percent, 40F));   // lista de compras
@@ -370,7 +407,7 @@ namespace Aviones_2._0.Forms.Compras
             tlp.Controls.Add(titulo, 0, 0);
             tlp.SetColumnSpan(titulo, 2);
 
-            var filtros = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 4) };
+            filtros = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 4) };
             filtros.Controls.Add(labListado);
             filtros.Controls.Add(Etiqueta("Vendedor:"));
             filtros.Controls.Add(cboVendedor);
@@ -384,7 +421,7 @@ namespace Aviones_2._0.Forms.Compras
             tlp.Controls.Add(filtros, 0, 1);
             tlp.SetColumnSpan(filtros, 2);
 
-            var celdaPedidos = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0) };
+            celdaPedidos = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0) };
             celdaPedidos.Controls.Add(dgvPedidos);
             celdaPedidos.Controls.Add(dgvRecepcion);
             tlp.Controls.Add(celdaPedidos, 0, 2);
@@ -394,7 +431,7 @@ namespace Aviones_2._0.Forms.Compras
             flpMinimo.Controls.Add(txtMinimo);
             flpMinimo.Controls.Add(Etiqueta("o menos (para los materiales sin mínimo propio)"));
             flpMinimo.Controls.Add(botAplicarMinimo);
-            var encabezado = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Dock = DockStyle.Fill, Margin = new Padding(0, 14, 0, 4) };
+            encabezado = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Dock = DockStyle.Fill, Margin = new Padding(0, 14, 0, 4) };
             encabezado.Controls.Add(labMateriales);
             encabezado.Controls.Add(Etiqueta("Buscar:"));
             encabezado.Controls.Add(txtBuscar);
@@ -403,6 +440,8 @@ namespace Aviones_2._0.Forms.Compras
             tlp.Controls.Add(encabezado, 0, 3);
             tlp.SetColumnSpan(encabezado, 2);
 
+            // Termina un poco antes, para que centrada no toque el botón SALIR
+            dgvMateriales.Margin = new Padding(0, 0, 0, 14);
             tlp.Controls.Add(dgvMateriales, 0, 4);
             tlp.Controls.Add(picAbajo, 1, 4);
 
@@ -615,6 +654,7 @@ namespace Aviones_2._0.Forms.Compras
         private void ActualizarBotones()
         {
             Estilo.SalirORegresar(botSalir, Adentro);
+            AcomodarListas();
             var pedido = PedidoSeleccionado();
             // Sin nada en la lista de compras, el recuadro Pedidos no se muestra
             grpPedidos.Visible = recepcion == null && pendientes.Count > 0;
@@ -989,7 +1029,7 @@ namespace Aviones_2._0.Forms.Compras
             labTotalCompra.Visible = !recibiendo && dgvPedidos.Rows.Count > 0;
 
             // Mientras se recibe sólo se ve el pedido: los materiales de abajo y sus botones se esconden
-            foreach (Control c in new Control[] { dgvMateriales, picAbajo, labMateriales.Parent })
+            foreach (Control c in new Control[] { dgvMateriales, labMateriales.Parent })
             {
                 c.Visible = !recibiendo;
             }
@@ -1006,6 +1046,7 @@ namespace Aviones_2._0.Forms.Compras
                 recepcion = null;
                 dgvRecepcion.DataSource = null;
             }
+            AcomodarListas();
             fotoArriba = -1;   // la caja de arriba muestra el de la otra lista
             MostrarFotoArriba();
         }

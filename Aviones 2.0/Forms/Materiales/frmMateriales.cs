@@ -104,8 +104,6 @@ namespace Aviones_2._0.Forms.Materiales
             // Un cuadro para filtrar debajo de cada título (Color = X, Familia = A y Grupo = B...)
             filtroColumnas = new FiltroPorColumna(dgvMateriales, dgvMateriales.Columns.Cast<DataGridViewColumn>().Where(c => c.Visible).ToList());
             filtroColumnas.Cambio += (s, e) => { if (!cargando) { timBuscar.Stop(); timBuscar.Start(); } };
-            // La lista de familias, con letra grande como los demás listados
-            cboFamilia.Font = new Font("Arial", 12F);
             labValor.SizeChanged += (s, e) => AlinearValor();
             splPrincipal.Panel1.SizeChanged += (s, e) => AcomodarLista();
         }
@@ -123,29 +121,25 @@ namespace Aviones_2._0.Forms.Materiales
 
         #region Carga
 
-        private void CargarFamilias()
-        {
-            int actual = cboFamilia.SelectedValue is int id ? id : 0;
-            var lista = new List<Familia> { new Familia { IdFamilia = 0, Nombre = "(Todas)" } };
-            lista.AddRange(familias.Listar());
+        private List<Familia> todasLasFamilias = new List<Familia>();
 
-            cargando = true;
-            try
+        private void CargarFamilias() => todasLasFamilias = familias.Listar();
+
+        /// <summary>La familia que se está filtrando en su columna, si lo escrito corresponde a una sola.</summary>
+        private Familia FamiliaFiltrada()
+        {
+            string texto = filtroColumnas[colFamilia].Trim();
+            if (texto.Length == 0)
             {
-                cboFamilia.DisplayMember = nameof(Familia.Nombre);
-                cboFamilia.ValueMember = nameof(Familia.IdFamilia);
-                cboFamilia.DataSource = lista;
-                cboFamilia.SelectedValue = lista.Any(f => f.IdFamilia == actual) ? actual : 0;
+                return null;
             }
-            finally
-            {
-                cargando = false;
-            }
+            var exacta = todasLasFamilias.FirstOrDefault(f => string.Equals(f.Nombre, texto, StringComparison.CurrentCultureIgnoreCase));
+            var parecidas = todasLasFamilias.Where(f => f.Nombre.IndexOf(texto, StringComparison.CurrentCultureIgnoreCase) >= 0).ToList();
+            return exacta ?? (parecidas.Count == 1 ? parecidas[0] : null);
         }
 
         private FiltroMateriales FiltroActual() => new FiltroMateriales
         {
-            IdFamilia = cboFamilia.SelectedValue is int id && id > 0 ? id : (int?)null,
             Texto = txtBuscar.Text,
             SoloSinStock = chkSinStock.Checked,
             SoloAComprar = chkAComprar.Checked
@@ -337,7 +331,6 @@ namespace Aviones_2._0.Forms.Materiales
             cargando = true;
             try
             {
-                cboFamilia.SelectedValue = 0;
                 txtBuscar.Clear();
                 chkSinStock.Checked = false;
                 chkAComprar.Checked = false;
@@ -536,8 +529,8 @@ namespace Aviones_2._0.Forms.Materiales
 
             // El alta se abre al costado, sin tapar el listado: elegida la familia, el listado muestra sólo esa,
             // y con doble clic en una casilla se copia ese dato al alta (muchos se repiten de un material a otro).
-            int? familia = cboFamilia.SelectedValue is int id && id > 0 ? id : (int?)null;
-            familiaAntesDelAlta = cboFamilia.SelectedValue as int?;
+            int? familia = FamiliaFiltrada()?.IdFamilia;
+            familiaAntesDelAlta = filtroColumnas[colFamilia];
             alta = new frmMaterialEditor(null, familia) { StartPosition = FormStartPosition.Manual, ShowInTaskbar = false };
             alta.FamiliaElegida += FiltrarFamilia;
             alta.Load += (s, a) =>
@@ -562,13 +555,15 @@ namespace Aviones_2._0.Forms.Materiales
         }
 
         /// <summary>El filtro de familia que había antes de abrir el alta, para volver a él si se cancela.</summary>
-        private int? familiaAntesDelAlta;
+        private string familiaAntesDelAlta;
 
         private void FiltrarFamilia(int idFamilia)
         {
-            if (!(cboFamilia.SelectedValue is int actual) || actual != idFamilia)
+            if (FamiliaFiltrada()?.IdFamilia != idFamilia)
             {
-                cboFamilia.SelectedValue = idFamilia;   // recarga el listado con esa familia
+                Mensajes.Intentar(this, CargarFamilias);   // desde el alta se pueden agregar familias
+                // Queda escrita en el cuadro de su columna, y el listado se recarga con esa familia
+                filtroColumnas[colFamilia] = todasLasFamilias.FirstOrDefault(f => f.IdFamilia == idFamilia)?.Nombre;
             }
         }
 
@@ -593,7 +588,7 @@ namespace Aviones_2._0.Forms.Materiales
                 else
                 {
                     cargando = true;
-                    cboFamilia.SelectedValue = familiaAntesDelAlta ?? 0;
+                    filtroColumnas[colFamilia] = familiaAntesDelAlta;
                     cargando = false;
                 }
                 CargarMateriales();
@@ -759,9 +754,10 @@ namespace Aviones_2._0.Forms.Materiales
         private void botImprimir_Click(object sender, EventArgs e)
         {
             string titulo = "Materiales";
-            if (cboFamilia.SelectedValue is int id && id > 0)
+            var familia = FamiliaFiltrada();
+            if (familia != null)
             {
-                titulo += " - " + cboFamilia.Text;
+                titulo += " - " + familia.Nombre;
             }
             if (!string.IsNullOrWhiteSpace(txtBuscar.Text))
             {

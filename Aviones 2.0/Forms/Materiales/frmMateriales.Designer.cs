@@ -21,8 +21,6 @@ namespace Aviones_2._0.Forms.Materiales
             this.tlpPrincipal = new System.Windows.Forms.TableLayoutPanel();
             this.labTitulo = new System.Windows.Forms.Label();
             this.flpFiltros = new System.Windows.Forms.FlowLayoutPanel();
-            this.labFamilia = new System.Windows.Forms.Label();
-            this.cboFamilia = new System.Windows.Forms.ComboBox();
             this.labBuscar = new System.Windows.Forms.Label();
             this.txtBuscar = new System.Windows.Forms.TextBox();
             this.chkSinStock = new System.Windows.Forms.CheckBox();
@@ -126,8 +124,6 @@ namespace Aviones_2._0.Forms.Materiales
             // flpFiltros
             //
             this.flpFiltros.AutoSize = true;
-            this.flpFiltros.Controls.Add(this.labFamilia);
-            this.flpFiltros.Controls.Add(this.cboFamilia);
             this.flpFiltros.Controls.Add(this.labBuscar);
             this.flpFiltros.Controls.Add(this.txtBuscar);
             this.flpFiltros.Controls.Add(this.chkSinStock);
@@ -136,23 +132,6 @@ namespace Aviones_2._0.Forms.Materiales
             this.flpFiltros.Dock = System.Windows.Forms.DockStyle.Fill;
             this.flpFiltros.Name = "flpFiltros";
             this.flpFiltros.TabIndex = 1;
-            //
-            // labFamilia
-            //
-            this.labFamilia.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.labFamilia.AutoSize = true;
-            this.labFamilia.Name = "labFamilia";
-            this.labFamilia.TabIndex = 0;
-            this.labFamilia.Text = "Familia:";
-            //
-            // cboFamilia
-            //
-            this.cboFamilia.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cboFamilia.Margin = new System.Windows.Forms.Padding(3, 3, 20, 3);
-            this.cboFamilia.Name = "cboFamilia";
-            this.cboFamilia.Size = new System.Drawing.Size(220, 24);
-            this.cboFamilia.TabIndex = 1;
-            this.cboFamilia.SelectedIndexChanged += new System.EventHandler(this.Filtro_Changed);
             //
             // labBuscar
             //
@@ -712,8 +691,6 @@ namespace Aviones_2._0.Forms.Materiales
         private System.Windows.Forms.TableLayoutPanel tlpPrincipal;
         private System.Windows.Forms.Label labTitulo;
         private System.Windows.Forms.FlowLayoutPanel flpFiltros;
-        private System.Windows.Forms.Label labFamilia;
-        private System.Windows.Forms.ComboBox cboFamilia;
         private System.Windows.Forms.Label labBuscar;
         private System.Windows.Forms.TextBox txtBuscar;
         private System.Windows.Forms.CheckBox chkSinStock;

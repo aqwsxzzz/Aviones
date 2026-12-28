@@ -30,7 +30,7 @@ namespace Aviones_2._0.Forms.Modelos
             Estilo.Botones(botNuevo, botModificar, botEliminar, botImprimir, botImprimirMateriales);
             Estilo.BotonSecundario(botSalir);
             Estilo.SalirAbajoALaDerecha(this, botSalir);
-            FondoDeSeccion.Habilitar(this, "modelos");
+            botFondo = FondoDeSeccion.Habilitar(this, "modelos");
             OrdenGrilla.Habilitar(dgvModelos, dgvMateriales);
             // Los materiales del modelo terminan en su último renglón: sin renglones vacíos
             ListaPrincipal.HastaElUltimoRenglon(dgvMateriales);
@@ -58,6 +58,18 @@ namespace Aviones_2._0.Forms.Modelos
         private readonly Button botModificarMaterial = new Button { Text = "Modificar material" };
         private readonly Button botQuitarMaterial = new Button { Text = "Quitar material" };
         private readonly LoteRepositorio lotes = new LoteRepositorio();
+        private readonly Button botFondo;
+
+        /// <summary>
+        /// Abre el alta o la modificación de un modelo. Mientras está abierta no se ven los botones y totales
+        /// de abajo: son de esta pantalla, que no se puede usar, y asomaban alrededor de la ventana.
+        /// </summary>
+        private DialogResult AbrirEditor(frmModeloEditor editor)
+        {
+            var resultado = DialogResult.Cancel;
+            Estilo.EsconderMientras(() => resultado = editor.ShowDialog(this), flpDetalleBotones, flpResumen, flpBotones, botSalir, botFondo);
+            return resultado;
+        }
 
         private MaterialDeModelo MaterialElegido() =>
             dgvMateriales.Visible && dgvMateriales.SelectedRows.Count > 0 ? dgvMateriales.SelectedRows[0].DataBoundItem as MaterialDeModelo : null;
@@ -291,8 +303,9 @@ namespace Aviones_2._0.Forms.Modelos
             {
                 var materiales = modelos.ListarMateriales(m.IdModelo);
                 dgvMateriales.DataSource = OrdenGrilla.Aplicar(dgvMateriales, materiales);
-                // Sin materiales no se muestra la lista vacía: sólo el título lo dice
+                // Sin materiales no se muestra la lista vacía: sólo el título lo dice, y de los botones queda Agregar
                 dgvMateriales.Visible = materiales.Count > 0;
+                botModificarMaterial.Visible = botQuitarMaterial.Visible = botImprimirMateriales.Visible = materiales.Count > 0;
                 string nombre = m.Nombre + (string.IsNullOrEmpty(m.Alias) ? "" : $" ({m.Alias})");
                 labMateriales.Text = materiales.Count > 0 ? $"Materiales de {nombre}" : $"{nombre} no tiene materiales";
                 labTotal.Text = $"Total: $ {Numeros.DineroRedondo(materiales.Sum(x => x.Subtotal))}";
@@ -368,7 +381,7 @@ namespace Aviones_2._0.Forms.Modelos
         {
             using (var editor = new frmModeloEditor(null))
             {
-                if (editor.ShowDialog(this) == DialogResult.OK)
+                if (AbrirEditor(editor) == DialogResult.OK)
                 {
                     Mensajes.Intentar(this, () => CargarModelos(editor.IdModelo));
                 }
@@ -384,7 +397,7 @@ namespace Aviones_2._0.Forms.Modelos
             }
             using (var editor = new frmModeloEditor(m.IdModelo))
             {
-                if (editor.ShowDialog(this) == DialogResult.OK)
+                if (AbrirEditor(editor) == DialogResult.OK)
                 {
                     Mensajes.Intentar(this, () => CargarModelos(m.IdModelo));
                 }

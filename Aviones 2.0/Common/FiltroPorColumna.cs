@@ -32,7 +32,7 @@ namespace Aviones_2._0.Common
             lista.ColumnHeadersHeight = altoTitulo + AltoCuadro + 2;
             foreach (var columna in columnas)
             {
-                var cuadro = new TextBox { Font = new Font("Arial", 9F), BorderStyle = BorderStyle.FixedSingle, Visible = false };
+                var cuadro = new TextBox { Font = new Font("Arial", 9F), BorderStyle = BorderStyle.FixedSingle, BackColor = Estilo.Encabezado, Visible = false };
                 cuadro.TextChanged += (s, e) => Cambio?.Invoke(this, EventArgs.Empty);
                 // Entrar a escribir no elige ningún renglón: si no había uno elegido, sigue sin haberlo
                 cuadro.Enter += (s, e) =>
@@ -70,6 +70,13 @@ namespace Aviones_2._0.Common
 
         /// <summary>Hay algo escrito en algún cuadro.</summary>
         public bool Activo => cuadros.Values.Any(c => c.TextLength > 0);
+
+        /// <summary>Lo escrito en el cuadro de una columna.</summary>
+        public string this[DataGridViewColumn columna]
+        {
+            get => cuadros[columna].Text;
+            set => cuadros[columna].Text = value ?? "";
+        }
 
         public void Limpiar()
         {

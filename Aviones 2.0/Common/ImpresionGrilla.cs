@@ -148,9 +148,20 @@ namespace Aviones_2._0.Common
             float anchoListado = anchos.Sum();
             float izquierda = area.Left + (area.Width - anchoListado) / 2;
             string fecha = DateTime.Now.ToString("dd/MM/yyyy HH:mm");
+            float anchoFecha = g.MeasureString(fecha, fuente).Width;
             g.DrawString(titulo, fuenteTitulo, Brushes.Black, izquierda, y);
-            g.DrawString(fecha, fuente, Brushes.Black, izquierda + anchoListado - g.MeasureString(fecha, fuente).Width, y + 4);
-            y += fuenteTitulo.GetHeight(g) + 8;
+            if (g.MeasureString(titulo, fuenteTitulo).Width + 12 + anchoFecha <= anchoListado)
+            {
+                g.DrawString(fecha, fuente, Brushes.Black, izquierda + anchoListado - anchoFecha, y + 4);
+                y += fuenteTitulo.GetHeight(g) + 8;
+            }
+            else
+            {
+                // En un listado angosto no entran los dos en un renglón: la fecha va debajo del título
+                y += fuenteTitulo.GetHeight(g) + 2;
+                g.DrawString(fecha, fuente, Brushes.Black, izquierda, y);
+                y += fuente.GetHeight(g) + 8;
+            }
 
             bool titulosEnDosRenglones = escala < 1f;
             float altoEncabezado = fuenteEncabezado.GetHeight(g) * (titulosEnDosRenglones ? 2 : 1) + 8;
@@ -176,8 +187,8 @@ namespace Aviones_2._0.Common
                 y += altoEncabezado;
 
                 formato.FormatFlags |= StringFormatFlags.NoWrap;
-                float limite = area.Bottom - altoFila;
-                while (filaActual < grilla.Rows.Count && y <= limite)
+                int hasta = filaActual + RenglonesEnLaHoja(grilla.Rows.Count - filaActual, (int)((area.Bottom - y) / altoFila), pie != null);
+                while (filaActual < hasta)
                 {
                     var fila = grilla.Rows[filaActual];
                     x = izquierda;
@@ -195,10 +206,31 @@ namespace Aviones_2._0.Common
                 }
             }
 
-            string textoPie = (pie != null ? pie + "    " : "") + "Página " + pagina;
-            g.DrawString(textoPie, fuente, Brushes.Black, izquierda, area.Bottom + 6);
-
             e.HasMorePages = filaActual < grilla.Rows.Count;
+            if (pie != null && !e.HasMorePages)
+            {
+                // Los totales, una sola vez: dos renglones después del último
+                float xPie = Math.Max(area.Left, Math.Min(izquierda, area.Right - g.MeasureString(pie, fuente).Width));
+                g.DrawString(pie, fuente, Brushes.Black, xPie, y + SeparacionPie * altoFila);
+            }
+            g.DrawString("Página " + pagina, fuente, Brushes.Black, izquierda, area.Bottom + 6);
+        }
+
+        /// <summary>Renglones vacíos entre el listado y los totales.</summary>
+        private const int SeparacionPie = 2;
+
+        /// <summary>
+        /// Cuántos renglones van en esta hoja. Si entran todos los que quedan pero no los totales debajo,
+        /// los dos últimos pasan a la hoja siguiente, para que los totales no salgan solos.
+        /// </summary>
+        public static int RenglonesEnLaHoja(int quedan, int entran, bool conPie)
+        {
+            entran = Math.Max(1, entran);
+            if (quedan > entran)
+            {
+                return entran;
+            }
+            return conPie && quedan + SeparacionPie + 1 > entran && quedan > 2 ? quedan - 2 : quedan;
         }
 
         private static RectangleF Achicar(RectangleF r) => new RectangleF(r.X + Relleno, r.Y, r.Width - 2 * Relleno, r.Height);

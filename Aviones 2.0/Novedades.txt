@@ -4,6 +4,32 @@ Se muestran al abrir el programa después de actualizarlo, y desde el botón NOV
 Formato:  "= versión"  empieza una versión;  "* "  lo pedido;  "> "  lo que se hizo;
 "! "  en qué quedó distinto a lo pedido (opcional). Las demás líneas no se muestran.
 
+= 0.16.0
+* MATERIALES: sacar el filtro por familia de arriba, ya que está el de la columna.
+> Se sacó. Para ver una familia se escribe en el cuadro de la columna Familia.
+! Al cargar un material NUEVO, al elegir la familia el listado se sigue filtrando: ahora queda escrita en ese cuadro.
+
+* Los cuadros de los filtros de cada columna con fondo gris, como los títulos, conservando el recuadro.
+> Así quedó.
+
+* IMPRIMIR: los totales al final del listado y no en la primera hoja; en el INFORME, dos renglones después de los registros.
+> Corregido en todas las impresiones: los totales salen una sola vez, dos renglones después del último. Al pie de cada hoja queda sólo el número de página.
+
+* INFORME - IMPRIMIR: en el título se encima otra leyenda.
+> Corregido: era la fecha y la hora. Si no entra al lado del título, va debajo.
+
+* MODELOS: la ventana de nuevo y modificar modelo, más oscura y sin el encabezado blanco.
+> Así quedó.
+
+* Sin materiales en el modelo, que sólo se vea AGREGAR MATERIALES.
+> CAMBIAR CANTIDAD y QUITAR MATERIAL aparecen al agregar el primero. Lo mismo en la pantalla de MODELOS, con Modificar, Quitar e Imprimir materiales.
+
+* Con la ventana de modelo abierta, que desaparezcan los botones y textos de abajo de la pantalla de atrás.
+> Así quedó: vuelven al cerrarla.
+
+* COMPRAS: los dos listados centrados; al elegir un registro, ese listado se corre a la izquierda y muestra la foto.
+> Así quedó. El otro listado sigue en el centro.
+
 = 0.15.0
 * En la pantalla inicial de cada división el botón debe decir SALIR; más adentro, REGRESA. En las tres divisiones.
 > Corregido (la versión anterior lo había entendido mal): al entrar dice SALIR. Con un material, un modelo o un pedido elegido, o recibiendo un pedido, dice REGRESAR y vuelve a la pantalla inicial de la división. Esc hace lo mismo.
